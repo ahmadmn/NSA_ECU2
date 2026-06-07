@@ -366,6 +366,30 @@
             background-color: #0056b3;
         }
 
+        .internal-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .internal-buttons button {
+            background-color: #fca311;
+            color: #000;
+            font-weight: bold;
+            font-size: 0.9em;
+            padding: 10px;
+            width: 100%;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+			text-transform: uppercase;
+        }
+
+        .internal-buttons button:hover {
+            background-color: #e89200;
+        }
+
         .engine-control-container {
             display: flex;
             flex-direction: column;
@@ -505,6 +529,10 @@
                 height: 60px;
             }
         }
+		 #file-input {
+			display: none;
+		}
+
     </style>
 </head>
 
@@ -776,7 +804,6 @@
 
                     <div id="engine-panel" class="tab-panel">
                         <div class="settings-group">
-
                             <div class="setting-item">
                                 <label for="tooth-type">Tooth Type</label>
                                 <select id="tooth-type">
@@ -820,15 +847,25 @@
                                     <option value="0">VDO</option>
                                     <option value="1">SWITCH</option>
                                 </select>
-                            </div>
-							
+                            </div>							
+						</div>
+						<div class="settings-group">
+							<div class="setting-item">
+                                <label for="file-name">File Name</label>
+                                <input type="text" id="file-name">
+                            </div>						
+							<div class="internal-buttons" >
+								<input type="file" id="file-input" accept=".json">
+								<button id="save-file-button">Save Setting to File</button>
+								<button id="load-file-button">Load Setting From File</button>							
+							</div>
 						</div>
                     </div>
 
                 </div>
 				<div class="action-buttons">
-					<button id="apply-setting-button">Apply Setting</button>
-					<button id="save-setting-button">Save Setting</button>
+					<button id="apply-setting-button">Apply Setting To ECU</button>
+					<button id="save-setting-button">Save Setting To ECU</button>
 				</div>				
             </div>
         </div>
@@ -906,6 +943,12 @@
             // --- Setting Management Buttons ---
             const applySettingButton = document.getElementById('apply-setting-button');
             const saveSettingButton = document.getElementById('save-setting-button');
+			//
+			const filename = document.getElementById('file-name');
+			const fileInput = document.getElementById('file-input');
+            const loadFileButton = document.getElementById('load-file-button');
+            const saveFileButton = document.getElementById('save-file-button');
+
 			//
 			const zoomModeInput = document.getElementById('zoom-mode');
 			const ctx = document.getElementById('ecu-chart')?.getContext('2d');
@@ -1232,6 +1275,39 @@
                 }
             }
             //----------------------------------------------------------------------------------------------
+            function copySettingToInputs() {
+				oilSetpInput.value = (engineSetting.oilSetpX10 * 0.1).toFixed(1);
+				oilOffTimeInput.value = engineSetting.oilOffTime;
+				hwtSetpInput.value = engineSetting.hwtSetp;
+				cylCountInput.value = engineSetting.cylCount;
+				toothCountInput.value = engineSetting.toothCount;
+				ignPowerInput.value = engineSetting.ignPower;
+				runRpmInput.value = engineSetting.runRpm;
+				maxRpmInput.value = engineSetting.maxRpm;
+				warmUpRpmInput.value = engineSetting.warmUpRpm;
+				warmupDurationInput.value = engineSetting.warmupDuration;
+				startTrtDegInput.value = engineSetting.startTrtDeg;
+				advanceBaseInput.value = (engineSetting.advanceBase * 0.1).toFixed(1);
+				advanceRpmInput.value = (engineSetting.advanceRpm * 0.1).toFixed(1);
+				advanceTpsInput.value = (engineSetting.advanceTps * 0.1).toFixed(1);
+				trtMaxMapInput.value = (engineSetting.trtMaxMap * 0.1).toFixed(1);
+				trtMaxAngleInput.value = engineSetting.trtMaxAngle;							
+				analogRpmMinInput.value = engineSetting.analogRpmMin;
+				analogRpmMaxInput.value = engineSetting.analogRpmMax;
+				speedKpInput.value = engineSetting.speedKp;
+				speedKiInput.value = engineSetting.speedKi;
+				speedKdInput.value = engineSetting.speedKd;
+				trtKpInput.value = engineSetting.trtKp;
+				trtKiInput.value = engineSetting.trtKi;
+				trtKdInput.value = engineSetting.trtKd;
+				//
+				toothTypeInput.value = engineSetting.settingFlags & 0x0007;
+				ntcTypeInput.value = (engineSetting.settingFlags >> 3) & 0x0007;
+				trtTypeInput.value = (engineSetting.settingFlags >> 6) & 0x0003;
+				oilTypeInput.value = (engineSetting.settingFlags >> 8) & 0x0003;	
+				oldEngineSetting = { ...engineSetting };				
+			}
+            //----------------------------------------------------------------------------------------------
             // 300ms
             function handleNotifications(event) {
                 if (sendLength > 0) {
@@ -1349,37 +1425,8 @@
                                 engineSetting[key] = dataView.getUint16(packetByteIndex, true);
                                 packetByteIndex += 2;
                             }
-                            oilSetpInput.value = (engineSetting.oilSetpX10 * 0.1).toFixed(1);
-							oilOffTimeInput.value = engineSetting.oilOffTime;
-							hwtSetpInput.value = engineSetting.hwtSetp;
-							cylCountInput.value = engineSetting.cylCount;
-							toothCountInput.value = engineSetting.toothCount;
-                            ignPowerInput.value = engineSetting.ignPower;
-                            runRpmInput.value = engineSetting.runRpm;
-                            maxRpmInput.value = engineSetting.maxRpm;
-                            warmUpRpmInput.value = engineSetting.warmUpRpm;
-                            warmupDurationInput.value = engineSetting.warmupDuration;
-                            startTrtDegInput.value = engineSetting.startTrtDeg;
-                            advanceBaseInput.value = (engineSetting.advanceBase * 0.1).toFixed(1);
-                            advanceRpmInput.value = (engineSetting.advanceRpm * 0.1).toFixed(1);
-							advanceTpsInput.value = (engineSetting.advanceTps * 0.1).toFixed(1);
-							trtMaxMapInput.value = (engineSetting.trtMaxMap * 0.1).toFixed(1);
-							trtMaxAngleInput.value = engineSetting.trtMaxAngle;							
-							analogRpmMinInput.value = engineSetting.analogRpmMin;
-							analogRpmMaxInput.value = engineSetting.analogRpmMax;
-                            speedKpInput.value = engineSetting.speedKp;
-                            speedKiInput.value = engineSetting.speedKi;
-                            speedKdInput.value = engineSetting.speedKd;
-                            trtKpInput.value = engineSetting.trtKp;
-                            trtKiInput.value = engineSetting.trtKi;
-                            trtKdInput.value = engineSetting.trtKd;
-							//
-							toothTypeInput.value = engineSetting.settingFlags & 0x0007;
-							ntcTypeInput.value = (engineSetting.settingFlags >> 3) & 0x0007;
-							trtTypeInput.value = (engineSetting.settingFlags >> 6) & 0x0003;
-							oilTypeInput.value = (engineSetting.settingFlags >> 8) & 0x0003;							
-                            //
-                            oldEngineSetting = { ...engineSetting };
+							copySettingToInputs();
+                            //                            
                             deviceSerialNo = (lastWord >> 8);
                             connectBleButton.textContent = ' Disconnect from ' + deviceSerialNo;
 							//const chartSelectVal = chartSelectInput.value;
@@ -1482,7 +1529,74 @@
                 sendLength = offset; // total bytes to send
                 }
             }
-            //----------------------------------------------------------------------------------------------
+			//----------------------------------------------------------------------------------------------
+			saveFileButton.addEventListener('click', () => {
+				if (typeof engineSetting === 'undefined' || engineSetting === null) {
+					alert("Engine settings are not available to save.");
+					return;
+				}
+				let engineSettingJSON = JSON.stringify(engineSetting);
+				let blob = new Blob([engineSettingJSON], { type: 'application/json' });
+				let url = URL.createObjectURL(blob);
+				let a = document.createElement('a');
+				a.href = url;
+				if(filename.value != ''){
+					a.download = filename.value;//'engine_settings.json';
+				}else
+				{
+					a.download = 'engine_settings.json';
+				}					
+				document.body.appendChild(a);
+				a.click();
+				document.body.removeChild(a);
+				URL.revokeObjectURL(url);
+			});
+			//----------------------------------------------------------------------------------------------
+			loadFileButton.addEventListener('click', () => {
+				fileInput.click();
+			});
+			//----------------------------------------------------------------------------------------------
+			fileInput.addEventListener('change', (event) => {
+				let file = event.target.files[0];
+				if (!file) {
+					return;
+				}
+				event.target.value = null; // Reset for next time
+
+				let reader = new FileReader();
+				reader.onload = (e) => {
+					try {
+						let content = e.target.result;
+						let loadedSettings = JSON.parse(content);
+
+						// Populate UI (IMPLEMENT THIS PART COMPLETELY)
+						// ... continue for all other fields ...
+
+						// Update your main engineSetting object
+						// This example merges, you might want to replace entirely depending on your needs
+						Object.assign(engineSetting, loadedSettings);
+						// Or if engineSetting should *be* the loaded object:
+						// engineSetting = loadedSettings;
+						//oldEngineSetting = { ...engineSetting };
+						copySettingToInputs();
+
+						//console.log("Settings loaded successfully:", loadedSettings);
+						//alert("Settings loaded successfully!");
+						const fileName = file.name;
+						filename.value = fileName.substring(0, fileName.lastIndexOf('.'));
+
+					} catch (error) {
+						console.error("Error loading settings:", error);
+						alert("Error loading settings. Please ensure it's a valid JSON file.");
+					}
+				};
+				reader.onerror = (e) => {
+					console.error("File reading error:", e);
+					alert("Error reading the file.");
+				};
+				reader.readAsText(file);
+			});
+           //----------------------------------------------------------------------------------------------
             applySettingButton.addEventListener('click', () => {
 				applySetting();
             });
