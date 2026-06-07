@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+    <title>ECU</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom"></script>
+    <script src="https://hammerjs.github.io/dist/hammer.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-color: #1e1e1e;
+            color: #fff;
+            margin: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 10px;
+            box-sizing: border-box;
+        }
+
+        .container {
+            background-color: #0d1b2a;
+            border: 2px solid #4a4a4a;
+            border-radius: 10px;
+            padding: 10px;
+            width: 100%;
+            max-width: auto;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-height: auto;
+        }
+
+        .top-panel {
+            display: flex;
+            justify-content: space-around;
+            background-color: #1c2541;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #3a506b;
+            flex-shrink: 0;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .display-box {
+            background-color: #0b132b;
+            padding: 10px 10px;
+            border-radius: 6px;
+            text-align: center;
+            border: 1px solid #3a506b;
+            flex: 1;
+            min-width: 80px;
+        }
+
+        .display-box label {
+            font-size: 0.7em;
+            color: #adb5bd;
+            display: block;
+            margin-bottom: 5px;
+        }
+
+        .value-display {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #ffffff;
+            padding: 5px 0;
+        }
+
+        .green-text {
+            color: #28a745;
+        }
+
+        .main-content {
+            display: flex;
+            flex-direction: row;
+            gap: 10px;
+            flex-grow: 1;
+            min-height: auto;
+        }
+
+        .left-controls {
+            flex: 3;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #1c2541;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #3a506b;
+            min-width: 0;
+            overflow: hidden;
+            flex-grow: 1;
+            min-height: 400px;
+        }
+
+        .control-buttons-major {
+            display: flex;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 10px;
+            flex-shrink: 0;
+        }
+
+        .control-button {
+            width: 50px;
+            height: 50px;
+            border: 2px solid #555;
+            border-radius: 10px;
+            cursor: pointer;
+            background-color: #333;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 0;
+        }
+
+        .control-button:active {
+            transform: scale(0.95);
+        }
+
+        .control-button:hover {
+            background-color: #0056b3;
+        }
+
+        .control-button svg {
+            display: block;
+            width: 60%;
+            height: 60%;
+        }
+
+        .start-btn {
+            background-color: #2a9d8f;
+            border-color: #2a9d8f;
+        }
+
+        .stop-btn {
+            background-color: #e76f51;
+            border-color: #e76f51;
+        }
+
+        .chart-area {
+            flex-grow: 1;
+            display: flex;
+            flex-direction: column;
+            background-color: #000;
+            border: 1px solid #3a506b;
+            border-radius: 5px;
+            padding: 10px;
+            min-width: 0;
+            min-height: 0;
+            overflow: hidden;
+            touch-action: none !important;
+        }
+
+        .chart-header {
+            color: #ccc;
+            font-size: 0.9em;
+            text-align: center;
+            margin-bottom: 5px;
+            flex-shrink: 0;
+        }
+
+        /* FIX: Ensure the div wrapping the canvas grows vertically */
+        .chart-area>div {
+            flex-grow: 1;
+            min-height: 0;
+        }
+
+        canvas {
+            touch-action: pan-y !important;
+            user-select: none;
+        }
+
+        #ecu-chart {
+            flex-grow: 1;
+            touch-action: none !important;
+        }
+
+        .right-panel {
+            flex: 0.25;
+			flex-shrink: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            background-color: #1c2541;
+            padding: 10px;
+            border-radius: 8px;
+            border: 1px solid #3a506b;
+        }
+
+        .connect-ble-button {
+            background-color: #28a745;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+            padding: 10px;
+            width: 100%;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+            text-transform: uppercase;
+        }
+
+        .connect-ble-button:hover {
+            background-color: #218838;
+        }
+
+        .connect-ble-button.disconnect {
+            background-color: #dc3545;
+        }
+
+        .connect-ble-button.disconnect:hover {
+            background-color: #c82333;
+        }
+
+        /* Tab Navigation */
+        .tab-navigation {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 0px;
+            background-color: #0b132b;
+            border-radius: 5px;
+            overflow: hidden;
+            border: 1px solid #3a506b;
+            flex-shrink: 0;
+        }
+
+        .tab-button {
+            flex-grow: 1;
+            padding: 10px;
+            background-color: #0b132b;
+            color: #adb5bd;
+            border: none;
+            cursor: pointer;
+            font-size: 0.9em;
+            transition: background-color 0.2s, color 0.2s;
+        }
+
+        .tab-button:hover {
+            background-color: #1c2541;
+        }
+
+        .tab-button.active {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+        }
+
+        /* Tab content container */
+        .tab-content-container {
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            flex-grow: 1;
+            min-height: 0;
+            border: 1px solid #3a506b;
+            border-radius: 5px;
+            background-color: #0b132b;
+        }
+
+        .tab-panel {
+            display: none;
+            padding: 10px;
+            flex-grow: 1;
+            overflow-y: auto;
+        }
+
+        .tab-panel.active {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        /* Settings Group Styles */
+        .settings-group {
+            background-color: #1c2541;
+            padding: 10px;
+            border-radius: 6px;
+            border: 1px solid #3a506b;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .settings-group h3 {
+            color: #fff;
+            margin-top: 0;
+            margin-bottom: 10px;
+            border-bottom: 1px solid #3a506b;
+            padding-bottom: 10px;
+			font-size: 1.1em;
+        }
+		
+        .setting-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .setting-item label {
+            color: #adb5bd;
+            font-size: 0.9em;
+            flex-basis: 120px;
+            white-space: nowrap;
+        }
+
+        .setting-item input[type="number"] {
+            background-color: #0b132b;
+            color: #fff;
+            border: 1px solid #3a506b;
+            border-radius: 4px;
+            padding: 8px;
+            flex-grow: 1;
+            width: auto;
+            max-width: 120px;
+            min-width: 100px;
+            font-size: 1em;
+        }
+
+
+        .setting-item select {
+            background-color: #0b132b;
+            color: #fff;
+            border: 1px solid #3a506b;
+            border-radius: 4px;
+            padding: 8px;
+            flex-grow: 1;
+            width: auto;
+            max-width: 138px;
+            min-width: 118px;
+            font-size: 1em;
+        }
+		
+        .setting-item select option {
+            background-color: #0b132b;
+            color: #fff;
+        }
+        .action-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .action-buttons button {
+            background-color: #007bff;
+            color: white;
+            font-weight: bold;
+            font-size: 0.9em;
+            padding: 10px;
+            width: 100%;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: background-color 0.2s;
+			text-transform: uppercase;
+        }
+
+        .action-buttons button:hover {
+            background-color: #0056b3;
+        }
+
+        .engine-control-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .control-label {
+            font-family: sans-serif;
+            font-size: 0.9em;
+            margin-bottom: 8px;
+            color: #dce7de;
+        }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            -webkit-transition: .4s;
+            transition: .4s;
+        }
+
+        input:checked+.slider {
+            background-color: #2196F3;
+        }
+
+        input:focus+.slider {
+            box-shadow: 0 0 1px #2196F3;
+        }
+
+        input:checked+.slider:before {
+            -webkit-transform: translateX(26px);
+            -ms-transform: translateX(26px);
+            transform: translateX(26px);
+        }
+
+        /* Rounded sliders */
+        .slider.round {
+            border-radius: 34px;
+        }
+
+        .slider.round:before {
+            border-radius: 50%;
+        }
+
+
+        /* --- Mobile-first responsive design for screens up to 768px --- */
+        @media (max-width: 768px) {
+            body {
+                align-items: flex-start;
+                padding: 5px;
+            }
+
+            .container {
+                padding: 5px;
+            }
+
+            .display-box {
+                min-width: auto;
+                width: 100%;
+                padding: 5px 10px;
+            }
+
+            .main-content {
+                flex-direction: column;
+            }
+
+            .left-controls,
+            .right-panel {
+                padding: 10px;
+                min-height: 0;
+            }
+
+            /* Ensure tab content is scrollable and not a fixed height */
+            .tab-content-container {
+                height: auto;
+                min-height: auto;
+            }
+
+            .tab-panel {
+                padding: 10px;
+            }
+
+            .tab-navigation {
+                flex-wrap: wrap;
+                gap: 5px;
+            }
+
+            .tab-button {
+                font-size: 0.8em;
+                padding: 8px 5px;
+            }
+
+            /* Keep label and input side-by-side on small screens */
+            .setting-item {
+                flex-direction: row;
+                align-items: center;
+                flex-wrap: nowrap;
+            }
+
+            .setting-item label {
+                flex-basis: 100px;
+                min-width: 100px;
+                margin-bottom: 0;
+            }
+
+            .control-button {
+                width: 60px;
+                height: 60px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container" id="main-app-container">
+        <div class="top-panel">
+            <div class="display-box">
+                <label>REV (RPM)</label>
+                <div id="rpm-display" class="value-display green-text">0</div>
+            </div>
+            <div class="display-box">
+                <label>TPS (deg)</label>
+                <div id="tps-display" class="value-display green-text">0.0</div>
+            </div>
+            <div class="display-box">
+                <label>Advance (deg)</label>
+                <div id="advance-display" class="value-display green-text">0.0</div>
+            </div>
+            <div class="display-box">
+                <label>BAT (V)</label>
+                <div id="bat-display" class="value-display green-text">0.00</div>
+            </div>
+            <div class="display-box">
+                <label>Oil (bar)</label>
+                <div id="oil-display" class="value-display green-text">0.0</div>
+            </div>
+            <div class="display-box">
+                <label>Water (°C)</label>
+                <div id="hwt-display" class="value-display green-text">0.0</div>
+            </div>
+            <div class="display-box">
+                <label>Icoil (mA)</label>
+                <div id="icoil-display" class="value-display green-text">0</div>
+            </div>
+            <div class="display-box">
+                <label>Time (sec)</label>
+                <div id="time-display" class="value-display green-text">0</div>
+            </div>
+            <div class="display-box">
+                <label>State</label>
+                <div id="state-display" class="value-display green-text">----</div>
+            </div>			
+            <div class="display-box">
+                <label>Errors</label>
+                <div id="error-display" class="value-display green-text">---</div>
+            </div>			
+        </div>
+
+        <div class="main-content">
+            <div class="left-controls">
+                <div class="control-buttons-major">
+                    <button id="start-button" class="control-button start-btn" title="Start">
+                        <svg viewBox="0 0 24 24" fill="white" width="50%" height="50%">
+                            <path d="M8 5v14l11-7z" />
+                        </svg>
+                    </button>
+                    <button id="stop-button" class="control-button stop-btn" title="Stop">
+                        <svg viewBox="0 0 24 24" fill="white" width="50%" height="50%">
+                            <path d="M6 6h12v12H6z" />
+                        </svg>
+                    </button>
+                    <div class="setting-item">
+                        <select id="zoom-mode">
+                            <option value="y">Zoom Y</option>
+                            <option value="x">Zoom X</option>
+                            <option value="xy">Zoom XY</option>	
+							<option value="d">Zoom Default</option>							
+							<option value="r">Zoom Saved</option>							
+							<option value="s">Save Zoom</option>                    
+                        </select>
+                    </div>
+                            <div class="setting-item">
+                                <select id="chart-select">
+                                    <option value="0">HWT_ADC</option>
+                                    <option value="1">CWT_ADC</option>
+                                    <option value="2">IAT_ADC</option>
+                                    <option value="3">MAP_ADC</option>
+                                    <option value="4">UR_ADC</option>
+                                    <option value="5">UA_ADC</option>
+                                    <option value="6">TPS1_ADC</option>
+                                    <option value="7">TPS2_ADC</option>
+                                    <option value="8">VCC_ADC</option>
+                                    <option value="9">NBO2_ADC</option>
+                                    <option value="10">DI1_ADC</option>
+                                    <option value="11">DI2_ADC</option>
+                                    <option value="12">OIL_ADC</option>
+                                    <option value="13">GAS_ADC</option>
+                                    <option value="14">VPP_ADC</option>
+                                    <option value="15">ICOIL_ADC</option>
+                                    <option value="16">EGT_ADC</option>
+                                    <option value="17">TRT2_CUR_ADC</option>
+                                    <option value="18">TRT1_CUR_ADC</option>
+                                    <option value="19">VREFINT_ADC</option>
+                                    <option value="20">EGT (°C)</option>
+                                    <option value="21">IAT (°C)</option>
+                                    <option value="22">CWT (°C)</option>
+                                    <option value="23">HWT (°C)</option>
+                                    <option value="24">OIL (bar)</option>                                    
+                                    <option value="25">BAT (V)</option>
+                                    <option value="26">VCC (V)</option>
+                                    <option value="27">TPSx10 (deg)</option>
+                                    <option value="28">REV (RPM)</option>                                 
+                                    <option value="29">Icoil (mA)</option>
+                                    <option value="30">MAP (kPa)</option>
+									<option value="31">Pick Up</option>
+									<option value="32">AdvanceX10 (deg)</option>
+                                </select>
+                            </div>
+                </div>
+                <div class="chart-area">
+                    <div>
+                        <canvas id="ecu-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <div class="right-panel">
+                <button id="connect-ble-btn" class="connect-ble-button">Connect</button>
+                <div class="tab-navigation">
+                    <button class="tab-button" data-target-panel="settings-panel">General</button>
+					<button class="tab-button" data-target-panel="trt-panel">TRT</button>
+                    <button class="tab-button" data-target-panel="speed-panel">Speed</button>	
+					<button class="tab-button" data-target-panel="engine-panel">Engine</button>					
+                </div>
+
+                <div class="tab-content-container">
+                    <div id="settings-panel" class="tab-panel">
+                        <div class="settings-group">
+                            <div class="setting-item">
+                                <label for="advance-angle-base">Adv Base (deg)</label>
+                                <input type="number" id="advance-angle-base" value="5.0" step="0.1" min="0.0" max="99.9">
+                            </div>
+                            <div class="setting-item">
+                                <label for="advance-rpm-rate">Adv RPM Inc (%) </label>
+                                <input type="number" id="advance-rpm-rate" value="10.0" step="0.1" min="0.0" max="99.9">
+                            </div>						
+                            <div class="setting-item">
+                                <label for="advance-tps-rate">Adv TPS Dec (%)</label>
+                                <input type="number" id="advance-tps-rate" value="1.5" step="0.1" min="0.0" max="99.9">
+                            </div>
+                           <div class="setting-item">
+                                <label for="ignition-power">Ignition Power (%)</label>
+                                <input type="number" id="ignition-power" value="100" step="1" min="0" max="100">
+                            </div>
+                            <div class="setting-item">
+                                <label for="warmup-duration">Warmup Duration (sec)</label>
+                                <input type="number" id="warmup-duration" value="10" step="1" min="0" max="1000">
+                            </div>
+                            <div class="setting-item">
+                                <label for="oil-setp">Oil Setp (bar)</label>
+                                <input type="number" id="oil-setp" value="5.0" step="0.1" min="0.0" max="10.0">
+                            </div>						
+                            <div class="setting-item">
+                                <label for="oil-offtime">Oil Off Time (sec)</label>
+                                <input type="number" id="oil-offtime" value="5" step="1" min="0" max="1000">
+                            </div>						
+                            <div class="setting-item">
+                                <label for="water-setp">Water Setp (°C)</label>
+                                <input type="number" id="water-setp" value="95" step="1" min="0" max="130">
+                            </div>	
+                            <div class="setting-item">
+                                <label for="warmup-temp">WarmUp Temp (°C)</label>
+                                <input type="number" id="warmup-temp" value="50" step="1" min="0" max="130">
+                            </div>	
+						</div>
+                    </div>
+
+                    <div id="trt-panel" class="tab-panel">
+                        <div class="settings-group">
+                           <div class="setting-item">
+                                <label for="trt-kp">Throttle Kp</label>
+                                <input type="number" id="trt-kp" value="2500" step="1" min="1" max="10000">
+                            </div>
+                            <div class="setting-item">
+                                <label for="trt-ki">Throttle Ki</label>
+                                <input type="number" id="trt-ki" value="2500" step="1" min="1" max="10000">
+                            </div>
+                            <div class="setting-item">
+                                <label for="trt-kd">Throttle Kd</label>
+                                <input type="number" id="trt-kd" value="2500" step="1" min="1" max="10000">
+                            </div>
+                            <div class="setting-item">
+                                <label for="trt-start-deg">Start TRT (deg)</label>
+                                <input type="number" id="trt-start-deg" value="20" step="1" min="0" max="90">
+                            </div>
+							<div class="setting-item">
+                                <label for="trt-max-angle">Max TRT Angle (deg)</label>
+                                <input type="number" id="trt-max-angle" value="90" step="1" min="0" max="90">
+                            </div> 	
+							<div class="setting-item">
+                                <label for="trt-max-map">Max Map (deg)</label>
+                                <input type="number" id="trt-max-map" value="37.5" step="0.1" min="0.0" max="90.0">
+                            </div>
+							<h3>Test Commands</h3>							
+                             <div class="setting-item">
+                                <label for="trt-feedback-type">Feedback Type</label>
+                                <select id="trt-feedback-type">
+                                    <option value="0">TPS</option>
+                                    <option value="1">TRT+TPS</option>
+									<option value="2">TRT</option>
+                                </select>
+                            </div>
+                            <div class="setting-item">
+                                <label for="man-tps-setp">Manual TPS (deg)</label>
+                                <input type="number" id="man-tps-setp" value="0" step="1" min="0" max="90">
+                            </div>
+                        </div>
+                    </div>
+					
+                    <div id="speed-panel" class="tab-panel">
+                        <div class="settings-group">
+                            <div class="setting-item">
+                                <label for="speed-kp">Speed Kp</label>
+                                <input type="number" id="speed-kp" value="2500" step="1" min="1" max="10000">
+                            </div>
+                            <div class="setting-item">
+                                <label for="speed-ki">Speed Ki</label>
+                                <input type="number" id="speed-ki" value="2500" step="1" min="1" max="10000">
+                            </div>
+                            <div class="setting-item">
+                                <label for="speed-kd">Speed Kd</label>
+                                <input type="number" id="speed-kd" value="2500" step="1" min="1" max="10000">
+                            </div>
+                             <div class="setting-item">
+                                <label for="rpm-warmup">Warmup Speed (rpm)</label>
+                                <input type="number" id="rpm-warmup" value="800" step="1" min="0" max="2500">
+                            </div>
+                            <div class="setting-item">
+                                <label for="rpm-setp">Setpoint Speed (rpm)</label>
+                                <input type="number" id="rpm-setp" value="1500" step="1" min="0" max="3000">
+                            </div>
+                            <div class="setting-item">
+                                <label for="rpm-max">Maximum Speed (rpm)</label>
+                                <input type="number" id="rpm-max" value="1500" step="1" min="0" max="5000">
+                            </div>                      
+							<div class="setting-item">
+                                <label for="analog-rpm-min">Analog Setp Min (rpm)</label>
+                                <input type="number" id="analog-rpm-min" value="1400" step="1" min="0" max="6000">
+                            </div>   
+							<div class="setting-item">
+                                <label for="analog-rpm-max">Analog Setp Max (rpm)</label>
+                                <input type="number" id="analog-rpm-max" value="1600" step="1" min="0" max="6000">
+                            </div>   
+							<h3>Test Commands</h3>
+                            <div class="setting-item">
+                                <label for="sim-rpm">Sim Speed (rpm)</label>
+                                <input type="number" id="sim-rpm" value="0" step="1" min="0" max="250">
+                            </div>
+                            <div class="setting-item">
+                                <label for="sim-torque">Sim Torque (N.m)</label>
+                                <input type="number" id="sim-torque" value="0" step="1" min="0" max="10000">
+                            </div>   
+							<div class="setting-item">							
+                                <label for="ignition-select">Ignition Select</label>
+                                <select id="ignition-select">
+                                    <option value="0">ALL</option>
+                                    <option value="1">Out 1</option>
+									<option value="2">Out 2</option>
+									<option value="3">Out 3</option>
+									<option value="4">Out 4</option>
+									<option value="5">Out 5</option>
+									<option value="6">Out 6</option>
+									<option value="7">Out 7</option>
+									<option value="8">Out 8</option>
+                                </select>
+							</div>
+						</div>
+                    </div>
+
+                    <div id="engine-panel" class="tab-panel">
+                        <div class="settings-group">
+
+                            <div class="setting-item">
+                                <label for="tooth-type">Tooth Type</label>
+                                <select id="tooth-type">
+                                    <option value="0">Standard</option>
+                                    <option value="1">Std + Cam</option>
+                                    <option value="2">Scania T1</option>
+									<option value="3">Scania T2</option>
+                                </select>
+                            </div>
+							
+                            <div class="setting-item">
+                                <label for="cylinder-count">Cylinder Count</label>
+                                <input type="number" id="cylinder-count" value="4" step="1" min="1" max="16">
+                            </div>
+							
+                            <div class="setting-item">
+                                <label for="tooth-count">Tooth Count of Standard</label>
+                                <input type="number" id="tooth-count" value="5" step="1" min="4" max="60">
+                            </div>
+						
+                            <div class="setting-item">
+                                <label for="trt-type">TRT Type</label>
+                                <select id="trt-type">
+                                    <option value="0">Solenoid</option>
+                                    <option value="1">Motorized</option>
+                                </select>
+                            </div>	
+							
+							<div class="setting-item">
+                                <label for="ntc-type">Water Sensor</label>
+                                <select id="ntc-type">
+                                    <option value="0">VDO</option>
+                                    <option value="1">SIEMENSE</option>
+                                    <option value="2">BOSCH206</option>
+                                </select>
+                            </div>
+
+							<div class="setting-item">
+                                <label for="oil-type">Oil Sensor</label>
+                                <select id="oil-type">
+                                    <option value="0">VDO</option>
+                                    <option value="1">SWITCH</option>
+                                </select>
+                            </div>
+							
+						</div>
+                    </div>
+
+                </div>
+				<div class="action-buttons">
+					<button id="apply-setting-button">Apply Setting</button>
+					<button id="save-setting-button">Save Setting</button>
+				</div>				
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {		
+            // --- Display Elements ---
+            const batDisplay = document.getElementById('bat-display');
+            const advDisplay = document.getElementById('advance-display');
+            const tpsDisplay = document.getElementById('tps-display');
+            const rpmDisplay = document.getElementById('rpm-display');
+            const oilDisplay = document.getElementById('oil-display');
+			const hwtDisplay = document.getElementById('hwt-display');
+            const icoilDisplay = document.getElementById('icoil-display');
+            const timeDisplay = document.getElementById('time-display');
+            const stateDisplay = document.getElementById('state-display');
+			const errorDisplay = document.getElementById('error-display');
+            // --- Chart Buttons and Toggle Elements ---
+            const startButton = document.getElementById('start-button');
+            const stopButton = document.getElementById('stop-button');
+
+            //const engineToggle = document.getElementById('engine-toggle');
+
+            // --- Tab Elements ---
+            const tabButtons = document.querySelectorAll('.tab-button');
+            // settingsPanel and speedPanel are not used as variables, only by ID in showTab
+            // const settingsPanel = document.getElementById('settings-panel');
+            // const speedPanel = document.getElementById('speed-panel');
+
+            // --- Connect BLE Button ---
+            const connectBleButton = document.getElementById('connect-ble-btn');
+
+            // --- Settings inputs ---
+            const oilSetpInput = document.getElementById('oil-setp');
+			const oilOffTimeInput = document.getElementById('oil-offtime');
+			const hwtSetpInput = document.getElementById('water-setp');			
+			const cylCountInput = document.getElementById('cylinder-count');
+			const toothCountInput = document.getElementById('tooth-count');
+            const ignPowerInput = document.getElementById('ignition-power');
+            const runRpmInput = document.getElementById('rpm-setp');
+            const maxRpmInput = document.getElementById('rpm-max');
+            const warmUpRpmInput = document.getElementById('rpm-warmup');
+			const warmUpTempInput = document.getElementById('warmup-temp');
+            const warmupDurationInput = document.getElementById('warmup-duration');
+            const startTrtDegInput = document.getElementById('trt-start-deg');			
+            const advanceBaseInput = document.getElementById('advance-angle-base');			
+            const advanceRpmInput = document.getElementById('advance-rpm-rate');	
+			const advanceTpsInput = document.getElementById('advance-tps-rate');			
+			const trtMaxMapInput = document.getElementById('trt-max-map');
+			const trtMaxAngleInput = document.getElementById('trt-max-angle');
+			const analogRpmMinInput = document.getElementById('analog-rpm-min');
+			const analogRpmMaxInput = document.getElementById('analog-rpm-max');
+			//
+			const toothTypeInput = document.getElementById('tooth-type');
+			const ntcTypeInput = document.getElementById('ntc-type');
+			const trtTypeInput = document.getElementById('trt-type');
+			const oilTypeInput = document.getElementById('oil-type');
+            // --- Speed PID inputs ---
+            const speedKpInput = document.getElementById('speed-kp');
+            const speedKiInput = document.getElementById('speed-ki');
+            const speedKdInput = document.getElementById('speed-kd');
+            const trtKpInput = document.getElementById('trt-kp');
+            const trtKiInput = document.getElementById('trt-ki');
+            const trtKdInput = document.getElementById('trt-kd');
+
+            // --- Commands inputs ---
+			const chartSelectInput = document.getElementById('chart-select');
+            const manTpsSetpInput = document.getElementById('man-tps-setp');
+            const simSpeedInput = document.getElementById('sim-rpm');
+			const simTorqueInput = document.getElementById('sim-torque');
+			const ignitionSelectInput = document.getElementById('ignition-select');
+			const trtFeedbackTypeInput = document.getElementById('trt-feedback-type');
+
+            // --- Setting Management Buttons ---
+            const applySettingButton = document.getElementById('apply-setting-button');
+            const saveSettingButton = document.getElementById('save-setting-button');
+			//
+			const zoomModeInput = document.getElementById('zoom-mode');
+			const ctx = document.getElementById('ecu-chart')?.getContext('2d');
+
+            const DEVICE_NAME = 'ECU';
+            const SERVICE_UUID = "19b10000-e8f2-537e-4f6c-d104768a1214";
+            const RX_CHAR_UUID = "19b10001-e8f2-537e-4f6c-d104768a1214";
+            const TX_CHAR_UUID = "19b10002-e8f2-537e-4f6c-d104768a1214";
+            const PARAM_COUNT = 17;
+			const SETTING_COUNT = 32;			
+            const PACKET_SAMPLE_COUNT = 255 - PARAM_COUNT; //256 sample; last sample used for size and Device ID
+            const CHART_PACKET_COUNT = 10;
+            const CHART_POINT_COUNT = PACKET_SAMPLE_COUNT * CHART_PACKET_COUNT;
+			const ENG_ERROR_COUNT = 9;
+			const stateNameTable  = ["INIT", "RDY", "START", "WARM", "RUN", "STOP"]; 
+			const errorNameTable  = ["NSA ", "OVS ", "VPP ", "VCC ", "TPS ", "OIL ", "HOT ", "UDS ", "VRS "]; 
+			const zoomMinTableDefault = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+			const zoomMaxTableDefault = [70000, 70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,70000,1000, 100, 100, 100, 100, 3000, 600, 900, 30000, 5000, 1000, 2, 500];
+			let zoomMinTable = [...zoomMinTableDefault];
+			let zoomMaxTable = [...zoomMaxTableDefault];			
+			let lastChartSelectIndex = 0;
+            //----------------------------------------------------------------------------------------------
+            let chartPacketIndex = 0;
+            let chartData = Array(CHART_POINT_COUNT).fill(0);            
+            let ecuChart;
+            if (ctx) {
+                ecuChart = new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: Array.from({ length: CHART_POINT_COUNT }, (_, i) => i),
+                        datasets: [{
+                            label: 'Signal',
+                            data: chartData,
+                            borderColor: 'yellow',
+                            borderWidth: 1,
+                            pointRadius: 0,
+                            tension: false
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        animation: false,
+                        scales: {
+                            x: {
+                                type: 'linear',
+                                min: 0,
+                                max: CHART_POINT_COUNT - 1,
+                                grid: {
+                                    color: 'rgba(128,151,177, 0.3)',
+                                    borderDash: [3, 5],
+                                    drawTicks: false,
+                                    borderColor: '#424b5f',
+                                },
+                                ticks: {
+                                    align: "center",
+                                    padding: 10,
+                                }
+                            },
+                            y: {
+                                min: 0,
+                                max: 65000,
+                                grid: {
+                                    color: 'rgba(128,151,177, 0.3)',
+                                    borderDash: [3, 3],
+                                    drawTicks: false,
+                                    borderColor: '#424b5f'
+                                },
+                                ticks: {
+                                    align: "center",
+                                    padding: 10,
+                                },
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            zoom: {
+                                pan: {
+                                    enabled: true,
+                                    mode: 'xy',
+                                    modifierKey: null
+                                },
+                                zoom: {
+                                    wheel: {
+                                        enabled: true
+                                    },
+                                    pinch: {
+                                        enabled: true
+                                    },
+                                    mode: "y"
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+             //----------------------------------------------------------------------------------------------
+            const BUZZER_BEEP_CMD = 0x80; // Not used but left as a constant
+            const GET_SETTING_CMD = 0x81;
+            const SAVE_SETTING_CMD = 0x82;
+            let isCharting = false;
+            let isWebBLEConnected = false;
+            let deviceSerialNo = 0;
+            let bleDevice;
+            let txCharacteristic;
+			let lastEngineErrors = 0;
+            // let time = 0; // Unused variable
+            let settingChangedFlag = false;
+
+            let engineSetting = {
+                oilSetpX10: parseInt(oilSetpInput.value * 10),
+                warmUpTemp: parseInt(warmUpTempInput.value),
+				analogRpmMin: parseInt(analogRpmMinInput.value),
+				analogRpmMax: parseInt(analogRpmMaxInput.value),
+                ignPower: parseInt(ignPowerInput.value),
+                startTrtDeg: parseInt(startTrtDegInput.value),
+                warmupDuration: parseInt(warmupDurationInput.value),
+                warmUpRpm: parseInt(warmUpRpmInput.value),
+                runRpm: parseInt(runRpmInput.value),
+                maxRpm: parseInt(maxRpmInput.value),
+                speedKp: parseInt(speedKpInput.value),
+                speedKi: parseInt(speedKiInput.value),
+                speedKd: parseInt(speedKdInput.value),
+                trtKp: parseInt(trtKpInput.value),
+                trtKi: parseInt(trtKiInput.value),
+                trtKd: parseInt(trtKdInput.value),
+				cylCount: parseInt(cylCountInput.value),
+				toothCount: parseInt(toothCountInput.value),
+				trtMaxMap: parseInt(trtMaxMapInput.value * 10),
+				trtMaxAngle: parseInt(trtMaxAngleInput.value),
+				settingFlags: 0,
+				oilOffTime: parseInt(oilOffTimeInput.value),
+				hwtSetp: parseInt(hwtSetpInput.value),
+                advanceBase: parseInt(advanceBaseInput.value * 10),
+                advanceRpm: parseInt(advanceRpmInput.value * 10),
+				advanceTps: parseInt(advanceTpsInput.value * 10)
+            };
+            let oldEngineSetting = { ...engineSetting };
+            // Map setting names to numeric indexes automatically
+            const settingKeys = Object.keys(engineSetting);
+            const settingCount = settingKeys.length; // Not used for logic, but keeps original context
+            // const settingMap = settingKeys.reduce((map, key, idx) => { ... }, {}); // settingMap is unused
+            // Preallocate maximum possible buffer (3 bytes per setting)
+            const sendBuff = new Uint8Array(settingCount * 3);
+            let sendLength = 0; // tracks how much of the buffer is used
+
+            // Update Settings when inputs change
+			oilSetpInput.addEventListener('change', () => engineSetting.oilSetpX10 = parseInt(oilSetpInput.value * 10));
+			oilOffTimeInput.addEventListener('change', () => engineSetting.oilOffTime = parseInt(oilOffTimeInput.value));
+			hwtSetpInput.addEventListener('change', () => engineSetting.hwtSetp = parseInt(hwtSetpInput.value));
+			warmUpTempInput.addEventListener('change', () => engineSetting.warmUpTemp = parseInt(warmUpTempInput.value));
+			cylCountInput.addEventListener('change', () => engineSetting.cylCount = parseInt(cylCountInput.value));
+			toothCountInput.addEventListener('change', () => engineSetting.toothCount = parseInt(toothCountInput.value));
+            ignPowerInput.addEventListener('change', () => engineSetting.ignPower = parseInt(ignPowerInput.value));
+            startTrtDegInput.addEventListener('change', () => engineSetting.startTrtDeg = parseInt(startTrtDegInput.value));
+            warmupDurationInput.addEventListener('change', () => engineSetting.warmupDuration = parseInt(warmupDurationInput.value));
+            warmUpRpmInput.addEventListener('change', () => engineSetting.warmUpRpm = parseInt(warmUpRpmInput.value));
+            runRpmInput.addEventListener('change', () => engineSetting.runRpm = parseInt(runRpmInput.value));
+            maxRpmInput.addEventListener('change', () => engineSetting.maxRpm = parseInt(maxRpmInput.value));
+            advanceBaseInput.addEventListener('change', () => engineSetting.advanceBase = parseInt(advanceBaseInput.value * 10));
+            advanceRpmInput.addEventListener('change', () => engineSetting.advanceRpm = parseInt(advanceRpmInput.value * 10));
+			advanceTpsInput.addEventListener('change', () => engineSetting.advanceTps = parseInt(advanceTpsInput.value * 10));
+			trtMaxMapInput.addEventListener('change', () => engineSetting.trtMaxMap = parseInt(trtMaxMapInput.value * 10));
+			trtMaxAngleInput.addEventListener('change', () => engineSetting.trtMaxAngle = parseInt(trtMaxAngleInput.value));
+			analogRpmMinInput.addEventListener('change', () => engineSetting.analogRpmMin = parseInt(analogRpmMinInput.value));
+			analogRpmMaxInput.addEventListener('change', () => engineSetting.analogRpmMax = parseInt(analogRpmMaxInput.value));
+			//
+            speedKpInput.addEventListener('change', () => engineSetting.speedKp = parseInt(speedKpInput.value));
+            speedKiInput.addEventListener('change', () => engineSetting.speedKi = parseInt(speedKiInput.value));
+            speedKdInput.addEventListener('change', () => engineSetting.speedKd = parseInt(speedKdInput.value));
+            trtKpInput.addEventListener('change', () => engineSetting.trtKp = parseInt(trtKpInput.value));
+            trtKiInput.addEventListener('change', () => engineSetting.trtKi = parseInt(trtKiInput.value));
+            trtKdInput.addEventListener('change', () => engineSetting.trtKd = parseInt(trtKdInput.value));
+			//
+			toothTypeInput.addEventListener('change', () => engineSetting.settingFlags = (engineSetting.settingFlags & 0xFFF8) | (parseInt(toothTypeInput.value) & 0x07));
+			ntcTypeInput.addEventListener('change', () => engineSetting.settingFlags = (engineSetting.settingFlags & 0xFFC7) | ((parseInt(ntcTypeInput.value) & 0x07) << 3));
+			trtTypeInput.addEventListener('change', () => engineSetting.settingFlags = (engineSetting.settingFlags & 0xFF3F) | ((parseInt(trtTypeInput.value) & 0x03) << 6));
+			oilTypeInput.addEventListener('change', () => engineSetting.settingFlags = (engineSetting.settingFlags & 0xFCFF) | ((parseInt(oilTypeInput.value) & 0x03) << 8));
+			//trtTypeInput.addEventListener('change', () => engineSetting.trtType = parseInt(trtTypeInput.value));
+
+			//----------------------------------------------------------------------------------------------Zoom mode selection
+           zoomModeInput.addEventListener('change', function () {
+                if (ecuChart) {
+                    const mode = this.value;
+                    if (mode == 'r') {
+                        this.value = ecuChart.options.plugins.zoom.zoom.mode;
+						const cmdVal = parseInt(chartSelectInput.value);
+						ecuChart.options.scales.y.min = zoomMinTable[cmdVal];
+						ecuChart.options.scales.y.max = zoomMaxTable[cmdVal];
+						ecuChart.options.scales.x.min = 0;	
+						ecuChart.options.scales.x.max = 2379;						
+                        //ecuChart.resetZoom();
+                    }else if (mode == 'd') {
+						this.value = ecuChart.options.plugins.zoom.zoom.mode;
+						const cmdVal = parseInt(chartSelectInput.value);
+						ecuChart.options.scales.y.min = zoomMinTableDefault[cmdVal];
+						ecuChart.options.scales.y.max = zoomMaxTableDefault[cmdVal];
+						ecuChart.options.scales.x.min = 0;	
+						ecuChart.options.scales.x.max = 2379;						
+						//ecuChart.resetZoom();						
+                    }else if (mode == 's') {
+						this.value = ecuChart.options.plugins.zoom.zoom.mode;
+						const cmdVal = parseInt(chartSelectInput.value);
+						zoomMinTable[cmdVal] = ecuChart.options.scales.y.min;
+						zoomMaxTable[cmdVal] = ecuChart.options.scales.y.max;												
+                    } else {
+                        ecuChart.options.plugins.zoom.zoom.mode = mode;
+                    }
+                }
+            });
+			//----------------------------------------------------------------------------------------------Update Numeric Commands when inputs change
+             chartSelectInput.addEventListener('change', () => {
+                if (sendLength == 0) {
+                    const cmdVal = parseInt(chartSelectInput.value);
+                    sendBuff[0] = (64 + 0); // command index
+                    sendBuff[1] = (cmdVal >> 8); // high byte
+                    sendBuff[2] = cmdVal & 0xFF; // low byte  
+                    sendLength = 3;
+					//
+					ecuChart.options.scales.y.min = zoomMinTable[cmdVal];
+					ecuChart.options.scales.y.max = zoomMaxTable[cmdVal];												
+					ecuChart.options.scales.x.min = 0;	
+					ecuChart.options.scales.x.max = 2379;						
+					startButton.click();
+                }
+            });
+			manTpsSetpInput.addEventListener('change', () => {
+                if (sendLength == 0) {
+                    const cmdVal = parseInt(manTpsSetpInput.value);
+                    sendBuff[0] = (64 + 1); // command index
+                    sendBuff[1] = (cmdVal >> 8); // high byte
+                    sendBuff[2] = cmdVal & 0xFF; // low byte  
+                    sendLength = 3;
+                }
+            });
+            simSpeedInput.addEventListener('change', () => {
+                if (sendLength == 0) {
+                    const cmdVal = parseInt(simSpeedInput.value);
+                    sendBuff[0] = (64 + 2); // command index
+                    sendBuff[1] = (cmdVal >> 8); // high byte
+                    sendBuff[2] = cmdVal & 0xFF; // low byte  
+                    sendLength = 3;
+                }
+            });
+            simTorqueInput.addEventListener('change', () => {
+                if (sendLength == 0) {
+                    const cmdVal = parseInt(simTorqueInput.value);
+                    sendBuff[0] = (64 + 3); // command index
+                    sendBuff[1] = (cmdVal >> 8); // high byte
+                    sendBuff[2] = cmdVal & 0xFF; // low byte  
+                    sendLength = 3;
+                }
+            });
+           trtFeedbackTypeInput.addEventListener('change', () => {
+                if (sendLength == 0) {
+                    const cmdVal = parseInt(trtFeedbackTypeInput.value);
+                    sendBuff[0] = (64 + 4); // command index
+                    sendBuff[1] = (cmdVal >> 8); // high byte
+                    sendBuff[2] = cmdVal & 0xFF; // low byte  
+                    sendLength = 3;
+                }
+            });
+          ignitionSelectInput.addEventListener('change', () => {
+                if (sendLength == 0) {
+                    const cmdVal = parseInt(ignitionSelectInput.value);
+                    sendBuff[0] = (64 + 5); // command index
+                    sendBuff[1] = (cmdVal >> 8); // high byte
+                    sendBuff[2] = cmdVal & 0xFF; // low byte  
+                    sendLength = 3;
+                }
+            });
+            //----------------------------------------------------------------------------------------------
+            function showTab(panelId) {
+                tabButtons.forEach(button => button.classList.remove('active'));
+                document.querySelectorAll('.tab-panel').forEach(panel => panel.classList.remove('active'));
+                const activeButton = document.querySelector(`.tab-button[data-target-panel="${panelId}"]`);
+                if (activeButton) activeButton.classList.add('active');
+                const targetPanel = document.getElementById(panelId);
+                if (targetPanel) targetPanel.classList.add('active');
+            }
+            //----------------------------------------------------------------------------------------------
+            tabButtons.forEach(button => {
+                button.addEventListener('click', (event) => {
+                    showTab(event.target.dataset.targetPanel);
+                });
+            });
+            showTab('settings-panel');
+            //----------------------------------------------------------------------------------------------
+            async function connectToBleDevice() {
+                try {
+                    console.log('Requesting Bluetooth Device...');
+                    bleDevice = await navigator.bluetooth.requestDevice({
+                        filters: [{ name: DEVICE_NAME }],
+                        optionalServices: [SERVICE_UUID]
+                    });
+
+                    console.log('Connecting to GATT Server...');
+                    const server = await bleDevice.gatt.connect();
+
+                    console.log('Getting Service...');
+                    const service = await server.getPrimaryService(SERVICE_UUID);
+
+                    console.log('Getting RX Characteristic (for receiving data)...');
+                    const rxCharacteristic = await service.getCharacteristic(RX_CHAR_UUID);
+                    rxCharacteristic.addEventListener('characteristicvaluechanged', handleNotifications);
+                    await rxCharacteristic.startNotifications();
+
+                    console.log('Getting TX Characteristic (for sending data)...');
+                    txCharacteristic = await service.getCharacteristic(TX_CHAR_UUID);
+
+                    console.log('✅ Connected!');
+                    bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
+                    isWebBLEConnected = true;
+                    updateConnectButtonUI();
+                    stopButton.style.visibility = "hidden";
+                    startButton.style.visibility = "visible";
+                    isCharting = false;
+                    sendCmd(GET_SETTING_CMD); //This Command read setting and Start Communication!
+                } catch (error) {
+                    console.error('Connection failed!', error);
+                    isWebBLEConnected = false;
+                    updateConnectButtonUI();
+                }
+            }
+            //----------------------------------------------------------------------------------------------
+            // 300ms
+            function handleNotifications(event) {
+                if (sendLength > 0) {
+                    try {
+                        // Send only the used portion
+                        txCharacteristic.writeValueWithoutResponse(sendBuff.subarray(0, sendLength));
+                        console.log("Sent BLE packet:", sendBuff.subarray(0, sendLength));
+                        sendLength = 0;
+                    } catch (err) {
+                        console.error("BLE send failed:", err);
+                    }
+                }
+                //-----------------------------
+                const value = event.target.value;
+                const dataView = new DataView(value.buffer);
+                //console.log(dataView.byteLength);
+                if (dataView.byteLength == 512) {
+                    const lastWord = dataView.getUint16(510, true);
+                    const packetSize = (lastWord & 0x7F);
+                    const oscopSize = 255 - packetSize;
+                    let packetByteIndex = oscopSize * 2;
+                    //timeDisplay.textContent = packetSize;
+                    if ((lastWord & 0x80) == 0) {
+                        if (packetSize == PARAM_COUNT) {
+                            // Skip the first 3 data points (3 * 2 bytes = 6 bytes) that are not displayed in the top panel
+                            packetByteIndex += 6;
+							
+                            const hwt = dataView.getUint16(packetByteIndex, true);
+                            hwtDisplay.textContent = ((hwt - 400) * 0.1).toFixed(1);
+                            packetByteIndex += 2;
+							
+                            const oil = dataView.getUint16(packetByteIndex, true);
+                            oilDisplay.textContent = (oil * 0.1).toFixed(1);
+                            packetByteIndex += 2;
+														
+                            const vbat = dataView.getUint16(packetByteIndex, true);
+                            batDisplay.textContent = (vbat * 0.01).toFixed(2);
+                            packetByteIndex += 2;
+							
+                            //const vcc = dataView.getUint16(packetByteIndex, true);
+                            //vccDisplay.textContent = (vcc * 0.01).toFixed(2);
+                            packetByteIndex += 2;
+							
+                            const tps = dataView.getUint16(packetByteIndex, true);
+                            tpsDisplay.textContent = (tps * 0.1).toFixed(1);
+                            packetByteIndex += 2;
+							
+                            const rpm = dataView.getUint16(packetByteIndex, true);
+                            rpmDisplay.textContent = (rpm * 0.1).toFixed(0);
+                            packetByteIndex += 2;
+																					
+                            const iCoil = dataView.getUint16(packetByteIndex, true);
+                            icoilDisplay.textContent = iCoil;
+                            packetByteIndex += 2;
+							
+                            //const map = dataView.getUint16(packetByteIndex, true);
+                            //mapDisplay.textContent = (map * 0.01).toFixed(2);
+                            packetByteIndex += 2;
+
+                            //const gas = dataView.getUint16(packetByteIndex, true);
+                            //gasDisplay.textContent = (gas * 0.01).toFixed(2);
+                            packetByteIndex += 2;
+							
+                            const advMonX10 = dataView.getUint16(packetByteIndex, true);
+                            advDisplay.textContent = (advMonX10 * 0.1).toFixed(1);
+                            packetByteIndex += 2;
+							
+                            //const reserved0 = dataView.getUint16(packetByteIndex, true);
+                            //xDisplay.textContent = reserved0;
+                            packetByteIndex += 2;
+							
+                            const runTime = dataView.getUint16(packetByteIndex, true);
+                            timeDisplay.textContent = runTime;
+                            packetByteIndex += 2;
+							
+                            const engineState = dataView.getUint16(packetByteIndex, true);
+                            stateDisplay.textContent = stateNameTable[engineState];
+							packetByteIndex += 2;
+
+                            const engineErrors = dataView.getUint16(packetByteIndex, true);
+							if (engineErrors != lastEngineErrors) {
+								let j = 1;
+								errorDisplay.textContent = '';
+								for (let i = 0; i < ENG_ERROR_COUNT; i++) {										
+									if (engineErrors & j) {
+										errorDisplay.textContent += errorNameTable[i]; 
+									}
+									j <<= 1; 
+								}
+								lastEngineErrors = engineErrors;								
+							}
+							
+                            //
+                            if (isCharting) {
+                                if (ecuChart) {
+                                    let j = chartPacketIndex * PACKET_SAMPLE_COUNT;
+                                    for (let i = 0; i < PACKET_SAMPLE_COUNT; i++) {
+                                        chartData[i + j] = dataView.getUint16(i * 2, true);
+                                    }
+                                    if (++chartPacketIndex == CHART_PACKET_COUNT) {
+                                        chartPacketIndex = 0;
+                                    }
+                                    j = chartPacketIndex * PACKET_SAMPLE_COUNT;
+                                    const rotated = chartData.slice(j).concat(chartData.slice(0, j));
+                                    ecuChart.data.datasets[0].data = rotated;
+                                    ecuChart.update('none');
+                                    //}
+                                }
+                            }
+                        }
+                    } else {
+                        if (packetSize == SETTING_COUNT) {
+                            for (let i = 0; i < settingKeys.length; i++) {
+                                const key = settingKeys[i];
+                                engineSetting[key] = dataView.getUint16(packetByteIndex, true);
+                                packetByteIndex += 2;
+                            }
+                            oilSetpInput.value = (engineSetting.oilSetpX10 * 0.1).toFixed(1);
+							oilOffTimeInput.value = engineSetting.oilOffTime;
+							hwtSetpInput.value = engineSetting.hwtSetp;
+							cylCountInput.value = engineSetting.cylCount;
+							toothCountInput.value = engineSetting.toothCount;
+                            ignPowerInput.value = engineSetting.ignPower;
+                            runRpmInput.value = engineSetting.runRpm;
+                            maxRpmInput.value = engineSetting.maxRpm;
+                            warmUpRpmInput.value = engineSetting.warmUpRpm;
+                            warmupDurationInput.value = engineSetting.warmupDuration;
+                            startTrtDegInput.value = engineSetting.startTrtDeg;
+                            advanceBaseInput.value = (engineSetting.advanceBase * 0.1).toFixed(1);
+                            advanceRpmInput.value = (engineSetting.advanceRpm * 0.1).toFixed(1);
+							advanceTpsInput.value = (engineSetting.advanceTps * 0.1).toFixed(1);
+							trtMaxMapInput.value = (engineSetting.trtMaxMap * 0.1).toFixed(1);
+							trtMaxAngleInput.value = engineSetting.trtMaxAngle;							
+							analogRpmMinInput.value = engineSetting.analogRpmMin;
+							analogRpmMaxInput.value = engineSetting.analogRpmMax;
+                            speedKpInput.value = engineSetting.speedKp;
+                            speedKiInput.value = engineSetting.speedKi;
+                            speedKdInput.value = engineSetting.speedKd;
+                            trtKpInput.value = engineSetting.trtKp;
+                            trtKiInput.value = engineSetting.trtKi;
+                            trtKdInput.value = engineSetting.trtKd;
+							//
+							toothTypeInput.value = engineSetting.settingFlags & 0x0007;
+							ntcTypeInput.value = (engineSetting.settingFlags >> 3) & 0x0007;
+							trtTypeInput.value = (engineSetting.settingFlags >> 6) & 0x0003;
+							oilTypeInput.value = (engineSetting.settingFlags >> 8) & 0x0003;							
+                            //
+                            oldEngineSetting = { ...engineSetting };
+                            deviceSerialNo = (lastWord >> 8);
+                            connectBleButton.textContent = ' Disconnect from ' + deviceSerialNo;
+							//const chartSelectVal = chartSelectInput.value;
+							chartSelectInput.value = 0;
+							trtFeedbackTypeInput.value = 0;
+							simSpeedInput.value = 0;
+							simTorqueInput.value = 0;
+							manTpsSetpInput.value = 0;
+							ignitionSelectInput.value = 0;
+							console.log(`UID0: ${dataView.getUint32(packetByteIndex, true)}`);
+							packetByteIndex += 4;
+							console.log(`UID1: ${dataView.getUint32(packetByteIndex, true)}`);
+							packetByteIndex += 4;
+							console.log(`UID2: ${dataView.getUint32(packetByteIndex, true)}`);
+							//chartSelectInput.value = chartSelectVal;
+                        }
+                    }
+                }
+            }
+            //----------------------------------------------------------------------------------------------
+            async function sendCmd(cmd) {
+                if (!isWebBLEConnected || !txCharacteristic) {
+                    console.error("Not connected or TX Characteristic not available.");
+                    return;
+                }
+                const buffer = new Uint8Array(1);
+                buffer[0] = cmd;
+                try {
+                    await txCharacteristic.writeValueWithoutResponse(buffer);
+                    console.log(`Sent command: ${cmd}`);
+                } catch (error) {
+                    console.error("Failed to send command:", error);
+                }
+            }
+            //----------------------------------------------------------------------------------------------
+            function onDisconnected() {
+                console.log('Device disconnected.');
+                isWebBLEConnected = false;
+                txCharacteristic = null;
+                updateConnectButtonUI();
+            }
+            //----------------------------------------------------------------------------------------------
+            function disconnectFromBleDevice() {
+                if (bleDevice && bleDevice.gatt.connected) {
+                    bleDevice.gatt.disconnect();
+                }
+            }
+            //----------------------------------------------------------------------------------------------
+            function updateConnectButtonUI() {
+                if (isWebBLEConnected) {
+                    connectBleButton.textContent = 'Disconnect';
+                    connectBleButton.classList.add('disconnect');
+                } else {
+                    connectBleButton.textContent = 'Connect';
+                    connectBleButton.classList.remove('disconnect');
+                }
+            }
+            //----------------------------------------------------------------------------------------------
+            startButton.addEventListener('click', () => {
+                if (isWebBLEConnected) {
+					if (isCharting) return;
+					if (ecuChart) {
+						isCharting = true;
+						startButton.style.visibility = "hidden";
+						stopButton.style.visibility = "visible";
+					}
+				}
+            });
+            //----------------------------------------------------------------------------------------------
+            stopButton.addEventListener('click', () => {
+				if (isWebBLEConnected) {
+					if (!isCharting) return;
+					if (ecuChart) {
+						isCharting = false;
+						stopButton.style.visibility = "hidden";
+						startButton.style.visibility = "visible";
+					}
+				}
+            });
+            //----------------------------------------------------------------------------------------------
+            //engineToggle.addEventListener('change', () => {
+                // The original logic was commented out, so this listener remains empty but active for future use.
+            //});
+            //----------------------------------------------------------------------------------------------
+            function applySetting() {
+                if (isWebBLEConnected) {
+                let offset = 0; // start at beginning
+                for (let i = 0; i < settingKeys.length; i++) {
+                    const key = settingKeys[i];
+                    const newVal = engineSetting[key];
+                    const oldVal = oldEngineSetting[key];
+                    if (newVal !== oldVal) {
+                        settingChangedFlag = true;
+                        sendBuff[offset++] = i; // index
+                        sendBuff[offset++] = (newVal >> 8); // high byte
+                        sendBuff[offset++] = newVal & 0xFF; // low byte                        
+                        oldEngineSetting[key] = newVal;
+                    }
+                }
+                sendLength = offset; // total bytes to send
+                }
+            }
+            //----------------------------------------------------------------------------------------------
+            applySettingButton.addEventListener('click', () => {
+				applySetting();
+            });
+            //---------------------------------------------------------
+            saveSettingButton.addEventListener('click', () => {
+                if (settingChangedFlag) {
+                    sendBuff[sendLength++] = SAVE_SETTING_CMD;
+                    settingChangedFlag = false;
+                }
+            });
+            //----------------------------------------------------------------------------------------------
+            connectBleButton.addEventListener('click', async () => {
+                if (isWebBLEConnected) {
+                    disconnectFromBleDevice();
+                } else {
+                    await connectToBleDevice();
+                }
+            });
+            //----------------------------------------------------------------------------------------------
+            updateConnectButtonUI();
+        });
+    </script>
+</body>
+
+</html>
