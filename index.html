@@ -324,6 +324,19 @@
             font-size: 1em;
         }
 
+        .setting-item input[type="text"] {
+            background-color: #0b132b;
+            color: #fff;
+            border: 1px solid #3a506b;
+            border-radius: 4px;
+            padding: 8px;
+            flex-grow: 1;
+            width: auto;
+            max-width: 120px;
+            min-width: 100px;
+            font-size: 1em;
+        }
+
 
         .setting-item select {
             background-color: #0b132b;
@@ -848,8 +861,7 @@
                                     <option value="1">SWITCH</option>
                                 </select>
                             </div>							
-						</div>
-						<div class="settings-group">
+							<h3>Local Storage</h3>
 							<div class="setting-item">
                                 <label for="file-name">File Name</label>
                                 <input type="text" id="file-name">
@@ -944,7 +956,7 @@
             const applySettingButton = document.getElementById('apply-setting-button');
             const saveSettingButton = document.getElementById('save-setting-button');
 			//
-			const filename = document.getElementById('file-name');
+			const filenameInput = document.getElementById('file-name');
 			const fileInput = document.getElementById('file-input');
             const loadFileButton = document.getElementById('load-file-button');
             const saveFileButton = document.getElementById('save-file-button');
@@ -1540,11 +1552,12 @@
 				let url = URL.createObjectURL(blob);
 				let a = document.createElement('a');
 				a.href = url;
-				if(filename.value != ''){
-					a.download = filename.value;//'engine_settings.json';
+				if(filenameInput.value != ''){
+					a.download = filenameInput.value;//'engine_settings.json';
 				}else
 				{
-					a.download = 'engine_settings.json';
+					a.download = 'engine_setting.json';
+					filenameInput.value = 'engine_setting';
 				}					
 				document.body.appendChild(a);
 				a.click();
@@ -1583,7 +1596,7 @@
 						//console.log("Settings loaded successfully:", loadedSettings);
 						//alert("Settings loaded successfully!");
 						const fileName = file.name;
-						filename.value = fileName.substring(0, fileName.lastIndexOf('.'));
+						filenameInput.value = fileName.substring(0, fileName.lastIndexOf('.'));
 
 					} catch (error) {
 						console.error("Error loading settings:", error);
