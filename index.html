@@ -1317,7 +1317,7 @@
 				ntcTypeInput.value = (engineSetting.settingFlags >> 3) & 0x0007;
 				trtTypeInput.value = (engineSetting.settingFlags >> 6) & 0x0003;
 				oilTypeInput.value = (engineSetting.settingFlags >> 8) & 0x0003;	
-				oldEngineSetting = { ...engineSetting };				
+								
 			}
             //----------------------------------------------------------------------------------------------
             // 300ms
@@ -1438,6 +1438,7 @@
                                 packetByteIndex += 2;
                             }
 							copySettingToInputs();
+							oldEngineSetting = { ...engineSetting };
                             //                            
                             deviceSerialNo = (lastWord >> 8);
                             connectBleButton.textContent = ' Disconnect from ' + deviceSerialNo;
