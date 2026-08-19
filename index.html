@@ -4,193 +4,173 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
-    <title>ECU</title>
+    <title>ECU Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom"></script>
     <script src="https://hammerjs.github.io/dist/hammer.js"></script>
     <style>
+        /* --- General Layout & Typography --- */
         body {
             font-family: Arial, sans-serif;
-            background-color: #1e1e1e;
+            background-color: #121212;
             color: #fff;
             margin: 0;
-            display: flex;
-            justify-content: center;
-            align-items: flex-start;
-            min-height: 100vh;
             padding: 10px;
+            height: 100vh;
             box-sizing: border-box;
+            display: flex;
+            flex-direction: column;
         }
 
         .container {
             background-color: #0d1b2a;
-            border: 2px solid #4a4a4a;
-            border-radius: 10px;
+            border: 1px solid #3a506b;
+            border-radius: 8px;
             padding: 10px;
             width: 100%;
-            max-width: auto;
+            height: 100%;
+            box-sizing: border-box;
             display: flex;
             flex-direction: column;
             gap: 10px;
-            min-height: auto;
         }
 
+        /* --- Top Panel (Compact Displays) --- */
         .top-panel {
             display: flex;
-            justify-content: space-around;
-            background-color: #1c2541;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid #3a506b;
-            flex-shrink: 0;
+            justify-content: space-between;
             flex-wrap: wrap;
-            gap: 10px;
+            gap: 8px;
+            flex-shrink: 0;
         }
 
         .display-box {
-            background-color: #0b132b;
-            padding: 10px 10px;
+            background-color: #1c2541;
+            padding: 6px 10px;
             border-radius: 6px;
-            text-align: center;
             border: 1px solid #3a506b;
             flex: 1;
             min-width: 80px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
         }
 
         .display-box label {
             font-size: 0.7em;
             color: #adb5bd;
-            display: block;
-            margin-bottom: 5px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            white-space: nowrap;
         }
 
         .value-display {
-            font-size: 1.5em;
+            font-size: 1.25em;
             font-weight: bold;
             color: #ffffff;
-            padding: 5px 0;
+            margin-top: 2px;
         }
 
-        .green-text {
-            color: #28a745;
-        }
+        .green-text { color: #28a745; }
 
+        /* --- Main Content Area --- */
         .main-content {
             display: flex;
             flex-direction: row;
             gap: 10px;
             flex-grow: 1;
-            min-height: auto;
+            min-height: 0; /* Crucial for flex child shrinking */
         }
 
+        /* --- Left Controls & Chart (Maximized) --- */
         .left-controls {
-            flex: 3;
+            flex: 1;
             display: flex;
             flex-direction: column;
             gap: 10px;
-            background-color: #1c2541;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid #3a506b;
             min-width: 0;
-            overflow: hidden;
-            flex-grow: 1;
-            min-height: 400px;
         }
 
-        .control-buttons-major {
+        .toolbar {
             display: flex;
-            justify-content: space-between;
-            gap: 10px;
-            margin-bottom: 10px;
+            justify-content: flex-start;
+            align-items: center;
+            gap: 12px;
+            background-color: #1c2541;
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid #3a506b;
             flex-shrink: 0;
+            flex-wrap: nowrap;
         }
 
         .control-button {
-            width: 50px;
-            height: 50px;
-            border: 2px solid #555;
-            border-radius: 10px;
+            width: 44px;
+            height: 44px;
+            border: none;
+            border-radius: 6px;
             cursor: pointer;
-            background-color: #333;
             display: flex;
             justify-content: center;
             align-items: center;
-            padding: 0;
+            transition: transform 0.1s, filter 0.2s;
         }
 
-        .control-button:active {
-            transform: scale(0.95);
+        .control-button:active { transform: scale(0.95); }
+        .control-button:hover { filter: brightness(1.2); }
+        .control-button svg { width: 22px; height: 22px; }
+
+        .start-btn { background-color: #2a9d8f; }
+        .stop-btn { background-color: #e76f51; }
+
+        .toolbar-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-left: auto; /* Pushes to the right */
+            min-width: 0;
         }
 
-        .control-button:hover {
-            background-color: #0056b3;
+        .toolbar select {
+            background-color: #0b132b;
+            color: #fff;
+            border: 1px solid #3a506b;
+            border-radius: 4px;
+            padding: 6px;
+            font-size: 0.85em;
+            outline: none;
         }
 
-        .control-button svg {
-            display: block;
-            width: 60%;
-            height: 60%;
-        }
-
-        .start-btn {
-            background-color: #2a9d8f;
-            border-color: #2a9d8f;
-        }
-
-        .stop-btn {
-            background-color: #e76f51;
-            border-color: #e76f51;
-        }
-
+        /* Graph Area */
         .chart-area {
             flex-grow: 1;
             display: flex;
             flex-direction: column;
             background-color: #000;
             border: 1px solid #3a506b;
-            border-radius: 5px;
+            border-radius: 6px;
             padding: 10px;
-            min-width: 0;
-            min-height: 0;
-            overflow: hidden;
-            touch-action: none !important;
-        }
-
-        .chart-header {
-            color: #ccc;
-            font-size: 0.9em;
-            text-align: center;
-            margin-bottom: 5px;
-            flex-shrink: 0;
-        }
-
-        /* FIX: Ensure the div wrapping the canvas grows vertically */
-        .chart-area>div {
-            flex-grow: 1;
             min-height: 0;
         }
 
-        canvas {
-            touch-action: pan-y !important;
-            user-select: none;
-        }
-
-        #ecu-chart {
+        .canvas-container {
             flex-grow: 1;
-            touch-action: none !important;
+            position: relative;
+            width: 100%;
+            height: 100%;
         }
 
+        canvas { touch-action: pan-y !important; user-select: none; }
+
+        /* --- Right Panel (Tabs & Settings) --- */
         .right-panel {
-            flex: 0.25;
-			flex-shrink: 0;
+            width: 300px;
+            flex-shrink: 0;
             display: flex;
             flex-direction: column;
             gap: 10px;
-            background-color: #1c2541;
-            padding: 10px;
-            border-radius: 8px;
-            border: 1px solid #3a506b;
+            min-height: 0;
         }
 
         .connect-ble-button {
@@ -205,352 +185,155 @@
             cursor: pointer;
             transition: background-color 0.2s;
             text-transform: uppercase;
+            flex-shrink: 0;
         }
 
-        .connect-ble-button:hover {
-            background-color: #218838;
-        }
+        .connect-ble-button:hover { background-color: #218838; }
+        .connect-ble-button.disconnect { background-color: #dc3545; }
+        .connect-ble-button.disconnect:hover { background-color: #c82333; }
 
-        .connect-ble-button.disconnect {
-            background-color: #dc3545;
-        }
-
-        .connect-ble-button.disconnect:hover {
-            background-color: #c82333;
-        }
-
-        /* Tab Navigation */
+        /* Tabs */
         .tab-navigation {
             display: flex;
-            justify-content: space-around;
-            margin-bottom: 0px;
-            background-color: #0b132b;
-            border-radius: 5px;
-            overflow: hidden;
+            background-color: #1c2541;
+            border-radius: 6px;
             border: 1px solid #3a506b;
+            overflow: hidden;
             flex-shrink: 0;
         }
 
         .tab-button {
             flex-grow: 1;
-            padding: 10px;
-            background-color: #0b132b;
+            padding: 10px 5px;
+            background-color: transparent;
             color: #adb5bd;
             border: none;
             cursor: pointer;
-            font-size: 0.9em;
+            font-size: 0.8em;
+            text-transform: uppercase;
             transition: background-color 0.2s, color 0.2s;
         }
 
-        .tab-button:hover {
-            background-color: #1c2541;
-        }
+        .tab-button:hover { background-color: #2a3654; }
+        .tab-button.active { background-color: #007bff; color: white; font-weight: bold; }
 
-        .tab-button.active {
-            background-color: #007bff;
-            color: white;
-            font-weight: bold;
-        }
-
-        /* Tab content container */
+        /* Tab Content */
         .tab-content-container {
             display: flex;
             flex-direction: column;
             overflow-y: auto;
             flex-grow: 1;
-            min-height: 0;
             border: 1px solid #3a506b;
-            border-radius: 5px;
-            background-color: #0b132b;
+            border-radius: 6px;
+            background-color: #1c2541;
+            padding: 10px;
+            min-height: 0;
         }
 
         .tab-panel {
             display: none;
-            padding: 10px;
-            flex-grow: 1;
-            overflow-y: auto;
-        }
-
-        .tab-panel.active {
-            display: flex;
             flex-direction: column;
             gap: 15px;
         }
 
-        /* Settings Group Styles */
+        .tab-panel.active { display: flex; }
+
+        /* Settings Items */
         .settings-group {
-            background-color: #1c2541;
-            padding: 10px;
-            border-radius: 6px;
-            border: 1px solid #3a506b;
             display: flex;
             flex-direction: column;
-            gap: 5px;
+            gap: 8px;
         }
 
         .settings-group h3 {
             color: #fff;
-            margin-top: 0;
-            margin-bottom: 10px;
+            margin: 5px 0;
+            font-size: 0.9em;
+            text-transform: uppercase;
             border-bottom: 1px solid #3a506b;
-            padding-bottom: 10px;
-			font-size: 1.1em;
+            padding-bottom: 5px;
         }
-		
+
         .setting-item {
             display: flex;
             justify-content: space-between;
             align-items: center;
-            margin-bottom: 10px;
+            gap: 10px;
         }
 
         .setting-item label {
             color: #adb5bd;
-            font-size: 0.9em;
-            flex-basis: 120px;
-            white-space: nowrap;
+            font-size: 0.8em;
+            text-transform: uppercase;
+            flex: 1;
         }
 
-        .setting-item input[type="number"] {
-            background-color: #0b132b;
-            color: #fff;
-            border: 1px solid #3a506b;
-            border-radius: 4px;
-            padding: 8px;
-            flex-grow: 1;
-            width: auto;
-            max-width: 120px;
-            min-width: 100px;
-            font-size: 1em;
+        input {
+            text-align: center;
         }
 
-        .setting-item input[type="text"] {
-            background-color: #0b132b;
-            color: #fff;
-            border: 1px solid #3a506b;
-            border-radius: 4px;
-            padding: 8px;
-            flex-grow: 1;
-            width: auto;
-            max-width: 120px;
-            min-width: 100px;
-            font-size: 1em;
-        }
-
-
+        .setting-item input[type="number"],
+        .setting-item input[type="text"],
         .setting-item select {
             background-color: #0b132b;
             color: #fff;
             border: 1px solid #3a506b;
             border-radius: 4px;
-            padding: 8px;
-            flex-grow: 1;
-            width: auto;
-            max-width: 138px;
-            min-width: 118px;
-            font-size: 1em;
+            padding: 6px;
+            font-size: 0.9em;
+            outline: none;
+            width: 100px;
+            text-align: center;
+            box-sizing: border-box;
         }
-		
-        .setting-item select option {
-            background-color: #0b132b;
-            color: #fff;
-        }
-        .action-buttons {
+
+        .setting-item select { text-align: center; text-align-last: center; }
+
+        /* Buttons Inside/Outside Panels */
+        .action-buttons, .internal-buttons {
             display: flex;
             flex-direction: column;
             gap: 8px;
+            flex-shrink: 0;
         }
 
-        .action-buttons button {
+        .internal-buttons { margin-top: 5px; }
+
+        .action-buttons button, .internal-buttons button {
             background-color: #007bff;
             color: white;
             font-weight: bold;
-            font-size: 0.9em;
+            font-size: 0.85em;
             padding: 10px;
             width: 100%;
             border: none;
             border-radius: 6px;
             cursor: pointer;
             transition: background-color 0.2s;
-			text-transform: uppercase;
+            text-transform: uppercase;
         }
 
-        .action-buttons button:hover {
-            background-color: #0056b3;
-        }
+        .action-buttons button:hover, .internal-buttons button:hover { background-color: #0056b3; }
+        .internal-buttons button { background-color: #fca311; color: #000; }
+        .internal-buttons button:hover { background-color: #e89200; }
 
-        .internal-buttons {
-            display: flex;
-            flex-direction: column;
-            gap: 8px;
-        }
+        #file-input { display: none; }
 
-        .internal-buttons button {
-            background-color: #fca311;
-            color: #000;
-            font-weight: bold;
-            font-size: 0.9em;
-            padding: 10px;
-            width: 100%;
-            border: none;
-            border-radius: 6px;
-            cursor: pointer;
-            transition: background-color 0.2s;
-			text-transform: uppercase;
-        }
-
-        .internal-buttons button:hover {
-            background-color: #e89200;
-        }
-
-        .engine-control-container {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-        }
-
-        .control-label {
-            font-family: sans-serif;
-            font-size: 0.9em;
-            margin-bottom: 8px;
-            color: #dce7de;
-        }
-
-        .switch {
-            position: relative;
-            display: inline-block;
-            width: 60px;
-            height: 34px;
-        }
-
-        .switch input {
-            opacity: 0;
-            width: 0;
-            height: 0;
-        }
-
-        .slider {
-            position: absolute;
-            cursor: pointer;
-            top: 0;
-            left: 0;
-            right: 0;
-            bottom: 0;
-            background-color: #ccc;
-            -webkit-transition: .4s;
-            transition: .4s;
-        }
-
-        .slider:before {
-            position: absolute;
-            content: "";
-            height: 26px;
-            width: 26px;
-            left: 4px;
-            bottom: 4px;
-            background-color: white;
-            -webkit-transition: .4s;
-            transition: .4s;
-        }
-
-        input:checked+.slider {
-            background-color: #2196F3;
-        }
-
-        input:focus+.slider {
-            box-shadow: 0 0 1px #2196F3;
-        }
-
-        input:checked+.slider:before {
-            -webkit-transform: translateX(26px);
-            -ms-transform: translateX(26px);
-            transform: translateX(26px);
-        }
-
-        /* Rounded sliders */
-        .slider.round {
-            border-radius: 34px;
-        }
-
-        .slider.round:before {
-            border-radius: 50%;
-        }
-
-
-        /* --- Mobile-first responsive design for screens up to 768px --- */
+        /* --- Mobile Responsiveness --- */
         @media (max-width: 768px) {
-            body {
-                align-items: flex-start;
-                padding: 5px;
-            }
-
-            .container {
-                padding: 5px;
-            }
-
-            .display-box {
-                min-width: auto;
-                width: 100%;
-                padding: 5px 10px;
-            }
-
-            .main-content {
-                flex-direction: column;
-            }
-
-            .left-controls,
-            .right-panel {
-                padding: 10px;
-                min-height: 0;
-            }
-
-            /* Ensure tab content is scrollable and not a fixed height */
-            .tab-content-container {
-                height: auto;
-                min-height: auto;
-            }
-
-            .tab-panel {
-                padding: 10px;
-            }
-
-            .tab-navigation {
-                flex-wrap: wrap;
-                gap: 5px;
-            }
-
-            .tab-button {
-                font-size: 0.8em;
-                padding: 8px 5px;
-            }
-
-            /* Keep label and input side-by-side on small screens */
-            .setting-item {
-                flex-direction: row;
-                align-items: center;
-                flex-wrap: nowrap;
-            }
-
-            .setting-item label {
-                flex-basis: 100px;
-                min-width: 100px;
-                margin-bottom: 0;
-            }
-
-            .control-button {
-                width: 60px;
-                height: 60px;
-            }
+            body { height: auto; min-height: 100vh; }
+            .main-content { flex-direction: column; }
+            .right-panel { width: 100%; height: 500px; /* Give fixed height on mobile to allow scrolling inside tab */ }
+            .chart-area { min-height: 150px; }
+            .toolbar { justify-content: flex-start; }
+            .toolbar-group { margin-left: auto; width: auto; flex: 1; justify-content: flex-end; }
         }
-		 #file-input {
-			display: none;
-		}
-
     </style>
 </head>
 
 <body>
     <div class="container" id="main-app-container">
+        
         <div class="top-panel">
             <div class="display-box">
                 <label>REV (RPM)</label>
@@ -596,18 +379,13 @@
 
         <div class="main-content">
             <div class="left-controls">
-                <div class="control-buttons-major">
-                    <button id="start-button" class="control-button start-btn" title="Start">
-                        <svg viewBox="0 0 24 24" fill="white" width="50%" height="50%">
-                            <path d="M8 5v14l11-7z" />
-                        </svg>
+                
+                <div class="toolbar">
+                    <button id="start-stop-button" class="control-button start-btn" title="Start">
+                        <svg viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>
                     </button>
-                    <button id="stop-button" class="control-button stop-btn" title="Stop">
-                        <svg viewBox="0 0 24 24" fill="white" width="50%" height="50%">
-                            <path d="M6 6h12v12H6z" />
-                        </svg>
-                    </button>
-                    <div class="setting-item">
+                    
+                    <div class="toolbar-group">
                         <select id="zoom-mode">
                             <option value="y">Zoom Y</option>
                             <option value="x">Zoom X</option>
@@ -616,47 +394,46 @@
 							<option value="r">Zoom Saved</option>							
 							<option value="s">Save Zoom</option>                    
                         </select>
+                        <select id="chart-select">
+                            <option value="0">HWT_ADC</option>
+                            <option value="1">CWT_ADC</option>
+                            <option value="2">IAT_ADC</option>
+                            <option value="3">MAP_ADC</option>
+                            <option value="4">UR_ADC</option>
+                            <option value="5">UA_ADC</option>
+                            <option value="6">TPS1_ADC</option>
+                            <option value="7">TPS2_ADC</option>
+                            <option value="8">VCC_ADC</option>
+                            <option value="9">NBO2_ADC</option>
+                            <option value="10">DI1_ADC</option>
+                            <option value="11">DI2_ADC</option>
+                            <option value="12">OIL_ADC</option>
+                            <option value="13">GAS_ADC</option>
+                            <option value="14">VPP_ADC</option>
+                            <option value="15">ICOIL_ADC</option>
+                            <option value="16">EGT_ADC</option>
+                            <option value="17">TRT2_CUR_ADC</option>
+                            <option value="18">TRT1_CUR_ADC</option>
+                            <option value="19">VREFINT_ADC</option>
+                            <option value="20">EGT (°C)</option>
+                            <option value="21">IAT (°C)</option>
+                            <option value="22">CWT (°C)</option>
+                            <option value="23">HWT (°C)</option>
+                            <option value="24">OIL (bar)</option>                                    
+                            <option value="25">BAT (V)</option>
+                            <option value="26">VCC (V)</option>
+                            <option value="27">TPSx10 (deg)</option>
+                            <option value="28">REV (RPM)</option>                                 
+                            <option value="29">Icoil (mA)</option>
+                            <option value="30">MAP (kPa)</option>
+                            <option value="31">Pick Up</option>
+                            <option value="32">AdvanceX10 (deg)</option>
+                        </select>
                     </div>
-                            <div class="setting-item">
-                                <select id="chart-select">
-                                    <option value="0">HWT_ADC</option>
-                                    <option value="1">CWT_ADC</option>
-                                    <option value="2">IAT_ADC</option>
-                                    <option value="3">MAP_ADC</option>
-                                    <option value="4">UR_ADC</option>
-                                    <option value="5">UA_ADC</option>
-                                    <option value="6">TPS1_ADC</option>
-                                    <option value="7">TPS2_ADC</option>
-                                    <option value="8">VCC_ADC</option>
-                                    <option value="9">NBO2_ADC</option>
-                                    <option value="10">DI1_ADC</option>
-                                    <option value="11">DI2_ADC</option>
-                                    <option value="12">OIL_ADC</option>
-                                    <option value="13">GAS_ADC</option>
-                                    <option value="14">VPP_ADC</option>
-                                    <option value="15">ICOIL_ADC</option>
-                                    <option value="16">EGT_ADC</option>
-                                    <option value="17">TRT2_CUR_ADC</option>
-                                    <option value="18">TRT1_CUR_ADC</option>
-                                    <option value="19">VREFINT_ADC</option>
-                                    <option value="20">EGT (°C)</option>
-                                    <option value="21">IAT (°C)</option>
-                                    <option value="22">CWT (°C)</option>
-                                    <option value="23">HWT (°C)</option>
-                                    <option value="24">OIL (bar)</option>                                    
-                                    <option value="25">BAT (V)</option>
-                                    <option value="26">VCC (V)</option>
-                                    <option value="27">TPSx10 (deg)</option>
-                                    <option value="28">REV (RPM)</option>                                 
-                                    <option value="29">Icoil (mA)</option>
-                                    <option value="30">MAP (kPa)</option>
-									<option value="31">Pick Up</option>
-									<option value="32">AdvanceX10 (deg)</option>
-                                </select>
-                            </div>
                 </div>
+
                 <div class="chart-area">
-                    <div>
+                    <div class="canvas-container">
                         <canvas id="ecu-chart"></canvas>
                     </div>
                 </div>
@@ -664,22 +441,24 @@
 
             <div class="right-panel">
                 <button id="connect-ble-btn" class="connect-ble-button">Connect</button>
+                
                 <div class="tab-navigation">
-                    <button class="tab-button" data-target-panel="settings-panel">General</button>
+                    <button class="tab-button active" data-target-panel="settings-panel">General</button>
 					<button class="tab-button" data-target-panel="trt-panel">TRT</button>
                     <button class="tab-button" data-target-panel="speed-panel">Speed</button>	
 					<button class="tab-button" data-target-panel="engine-panel">Engine</button>					
                 </div>
 
                 <div class="tab-content-container">
-                    <div id="settings-panel" class="tab-panel">
+                    
+                    <div id="settings-panel" class="tab-panel active">
                         <div class="settings-group">
                             <div class="setting-item">
                                 <label for="advance-angle-base">Adv Base (deg)</label>
                                 <input type="number" id="advance-angle-base" value="5.0" step="0.1" min="0.0" max="99.9">
                             </div>
                             <div class="setting-item">
-                                <label for="advance-rpm-rate">Adv RPM Inc (%) </label>
+                                <label for="advance-rpm-rate">Adv RPM Inc (%)</label>
                                 <input type="number" id="advance-rpm-rate" value="10.0" step="0.1" min="0.0" max="99.9">
                             </div>						
                             <div class="setting-item">
@@ -687,11 +466,11 @@
                                 <input type="number" id="advance-tps-rate" value="1.5" step="0.1" min="0.0" max="99.9">
                             </div>
                            <div class="setting-item">
-                                <label for="ignition-power">Ignition Power (%)</label>
+                                <label for="ignition-power">Ignition Pwr (%)</label>
                                 <input type="number" id="ignition-power" value="100" step="1" min="0" max="100">
                             </div>
                             <div class="setting-item">
-                                <label for="warmup-duration">Warmup Duration (sec)</label>
+                                <label for="warmup-duration">Warmup Time (s)</label>
                                 <input type="number" id="warmup-duration" value="10" step="1" min="0" max="1000">
                             </div>
                             <div class="setting-item">
@@ -699,7 +478,7 @@
                                 <input type="number" id="oil-setp" value="5.0" step="0.1" min="0.0" max="10.0">
                             </div>						
                             <div class="setting-item">
-                                <label for="oil-offtime">Oil Off Time (sec)</label>
+                                <label for="oil-offtime">Oil Off Time (s)</label>
                                 <input type="number" id="oil-offtime" value="5" step="1" min="0" max="1000">
                             </div>						
                             <div class="setting-item">
@@ -732,7 +511,7 @@
                                 <input type="number" id="trt-start-deg" value="20" step="1" min="0" max="90">
                             </div>
 							<div class="setting-item">
-                                <label for="trt-max-angle">Max TRT Angle (deg)</label>
+                                <label for="trt-max-angle">Max TRT (deg)</label>
                                 <input type="number" id="trt-max-angle" value="90" step="1" min="0" max="90">
                             </div> 	
 							<div class="setting-item">
@@ -770,23 +549,23 @@
                                 <input type="number" id="speed-kd" value="2500" step="1" min="1" max="10000">
                             </div>
                              <div class="setting-item">
-                                <label for="rpm-warmup">Warmup Speed (rpm)</label>
+                                <label for="rpm-warmup">Warmup (rpm)</label>
                                 <input type="number" id="rpm-warmup" value="800" step="1" min="0" max="2500">
                             </div>
                             <div class="setting-item">
-                                <label for="rpm-setp">Setpoint Speed (rpm)</label>
+                                <label for="rpm-setp">Setpoint (rpm)</label>
                                 <input type="number" id="rpm-setp" value="1500" step="1" min="0" max="3000">
                             </div>
                             <div class="setting-item">
-                                <label for="rpm-max">Maximum Speed (rpm)</label>
+                                <label for="rpm-max">Max Speed (rpm)</label>
                                 <input type="number" id="rpm-max" value="1500" step="1" min="0" max="5000">
                             </div>                      
 							<div class="setting-item">
-                                <label for="analog-rpm-min">Analog Setp Min (rpm)</label>
+                                <label for="analog-rpm-min">Ana Setp Min (rpm)</label>
                                 <input type="number" id="analog-rpm-min" value="1400" step="1" min="0" max="6000">
                             </div>   
 							<div class="setting-item">
-                                <label for="analog-rpm-max">Analog Setp Max (rpm)</label>
+                                <label for="analog-rpm-max">Ana Setp Max (rpm)</label>
                                 <input type="number" id="analog-rpm-max" value="1600" step="1" min="0" max="6000">
                             </div>   
 							<h3>Test Commands</h3>
@@ -833,7 +612,7 @@
                             </div>
 							
                             <div class="setting-item">
-                                <label for="tooth-count">Tooth Count of Standard</label>
+                                <label for="tooth-count">Std Tooth Count</label>
                                 <input type="number" id="tooth-count" value="5" step="1" min="4" max="60">
                             </div>
 						
@@ -899,16 +678,10 @@
             const stateDisplay = document.getElementById('state-display');
 			const errorDisplay = document.getElementById('error-display');
             // --- Chart Buttons and Toggle Elements ---
-            const startButton = document.getElementById('start-button');
-            const stopButton = document.getElementById('stop-button');
-
-            //const engineToggle = document.getElementById('engine-toggle');
+            const startStopButton = document.getElementById('start-stop-button');
 
             // --- Tab Elements ---
             const tabButtons = document.querySelectorAll('.tab-button');
-            // settingsPanel and speedPanel are not used as variables, only by ID in showTab
-            // const settingsPanel = document.getElementById('settings-panel');
-            // const speedPanel = document.getElementById('speed-panel');
 
             // --- Connect BLE Button ---
             const connectBleButton = document.getElementById('connect-ble-btn');
@@ -1005,6 +778,7 @@
                     options: {
                         responsive: true,
                         animation: false,
+                        maintainAspectRatio: false,
                         scales: {
                             x: {
                                 type: 'linear',
@@ -1070,7 +844,6 @@
             let bleDevice;
             let txCharacteristic;
 			let lastEngineErrors = 0;
-            // let time = 0; // Unused variable
             let settingChangedFlag = false;
 
             let engineSetting = {
@@ -1102,13 +875,10 @@
 				advanceTps: parseInt(advanceTpsInput.value * 10)
             };
             let oldEngineSetting = { ...engineSetting };
-            // Map setting names to numeric indexes automatically
             const settingKeys = Object.keys(engineSetting);
-            const settingCount = settingKeys.length; // Not used for logic, but keeps original context
-            // const settingMap = settingKeys.reduce((map, key, idx) => { ... }, {}); // settingMap is unused
-            // Preallocate maximum possible buffer (3 bytes per setting)
+            const settingCount = settingKeys.length; 
             const sendBuff = new Uint8Array(settingCount * 3);
-            let sendLength = 0; // tracks how much of the buffer is used
+            let sendLength = 0; 
 
             // Update Settings when inputs change
 			oilSetpInput.addEventListener('change', () => engineSetting.oilSetpX10 = parseInt(oilSetpInput.value * 10));
@@ -1142,7 +912,6 @@
 			ntcTypeInput.addEventListener('change', () => engineSetting.settingFlags = (engineSetting.settingFlags & 0xFFC7) | ((parseInt(ntcTypeInput.value) & 0x07) << 3));
 			trtTypeInput.addEventListener('change', () => engineSetting.settingFlags = (engineSetting.settingFlags & 0xFF3F) | ((parseInt(trtTypeInput.value) & 0x03) << 6));
 			oilTypeInput.addEventListener('change', () => engineSetting.settingFlags = (engineSetting.settingFlags & 0xFCFF) | ((parseInt(oilTypeInput.value) & 0x03) << 8));
-			//trtTypeInput.addEventListener('change', () => engineSetting.trtType = parseInt(trtTypeInput.value));
 
 			//----------------------------------------------------------------------------------------------Zoom mode selection
            zoomModeInput.addEventListener('change', function () {
@@ -1155,7 +924,6 @@
 						ecuChart.options.scales.y.max = zoomMaxTable[cmdVal];
 						ecuChart.options.scales.x.min = 0;	
 						ecuChart.options.scales.x.max = 2379;						
-                        //ecuChart.resetZoom();
                     }else if (mode == 'd') {
 						this.value = ecuChart.options.plugins.zoom.zoom.mode;
 						const cmdVal = parseInt(chartSelectInput.value);
@@ -1163,7 +931,6 @@
 						ecuChart.options.scales.y.max = zoomMaxTableDefault[cmdVal];
 						ecuChart.options.scales.x.min = 0;	
 						ecuChart.options.scales.x.max = 2379;						
-						//ecuChart.resetZoom();						
                     }else if (mode == 's') {
 						this.value = ecuChart.options.plugins.zoom.zoom.mode;
 						const cmdVal = parseInt(chartSelectInput.value);
@@ -1187,7 +954,7 @@
 					ecuChart.options.scales.y.max = zoomMaxTable[cmdVal];												
 					ecuChart.options.scales.x.min = 0;	
 					ecuChart.options.scales.x.max = 2379;						
-					startButton.click();
+					startStopButton.click();
                 }
             });
 			manTpsSetpInput.addEventListener('change', () => {
@@ -1278,9 +1045,8 @@
                     bleDevice.addEventListener('gattserverdisconnected', onDisconnected);
                     isWebBLEConnected = true;
                     updateConnectButtonUI();
-                    stopButton.style.visibility = "hidden";
-                    startButton.style.visibility = "visible";
                     isCharting = false;
+                    updateStartStopButtonUI();
                     sendCmd(GET_SETTING_CMD); //This Command read setting and Start Communication!
                 } catch (error) {
                     console.error('Connection failed!', error);
@@ -1322,11 +1088,9 @@
 								
 			}
             //----------------------------------------------------------------------------------------------
-            // 300ms
             function handleNotifications(event) {
                 if (sendLength > 0) {
                     try {
-                        // Send only the used portion
                         txCharacteristic.writeValueWithoutResponse(sendBuff.subarray(0, sendLength));
                         console.log("Sent BLE packet:", sendBuff.subarray(0, sendLength));
                         sendLength = 0;
@@ -1334,19 +1098,15 @@
                         console.error("BLE send failed:", err);
                     }
                 }
-                //-----------------------------
                 const value = event.target.value;
                 const dataView = new DataView(value.buffer);
-                //console.log(dataView.byteLength);
                 if (dataView.byteLength == 512) {
                     const lastWord = dataView.getUint16(510, true);
                     const packetSize = (lastWord & 0x7F);
                     const oscopSize = 255 - packetSize;
                     let packetByteIndex = oscopSize * 2;
-                    //timeDisplay.textContent = packetSize;
                     if ((lastWord & 0x80) == 0) {
                         if (packetSize == PARAM_COUNT) {
-                            // Skip the first 3 data points (3 * 2 bytes = 6 bytes) that are not displayed in the top panel
                             packetByteIndex += 6;
 							
                             const hwt = dataView.getUint16(packetByteIndex, true);
@@ -1361,8 +1121,6 @@
                             batDisplay.textContent = (vbat * 0.01).toFixed(2);
                             packetByteIndex += 2;
 							
-                            //const vcc = dataView.getUint16(packetByteIndex, true);
-                            //vccDisplay.textContent = (vcc * 0.01).toFixed(2);
                             packetByteIndex += 2;
 							
                             const tps = dataView.getUint16(packetByteIndex, true);
@@ -1377,20 +1135,13 @@
                             icoilDisplay.textContent = iCoil;
                             packetByteIndex += 2;
 							
-                            //const map = dataView.getUint16(packetByteIndex, true);
-                            //mapDisplay.textContent = (map * 0.01).toFixed(2);
                             packetByteIndex += 2;
-
-                            //const gas = dataView.getUint16(packetByteIndex, true);
-                            //gasDisplay.textContent = (gas * 0.01).toFixed(2);
                             packetByteIndex += 2;
 							
                             const advMonX10 = dataView.getUint16(packetByteIndex, true);
                             advDisplay.textContent = (advMonX10 * 0.1).toFixed(1);
                             packetByteIndex += 2;
 							
-                            //const reserved0 = dataView.getUint16(packetByteIndex, true);
-                            //xDisplay.textContent = reserved0;
                             packetByteIndex += 2;
 							
                             const runTime = dataView.getUint16(packetByteIndex, true);
@@ -1414,7 +1165,6 @@
 								lastEngineErrors = engineErrors;								
 							}
 							
-                            //
                             if (isCharting) {
                                 if (ecuChart) {
                                     let j = chartPacketIndex * PACKET_SAMPLE_COUNT;
@@ -1428,7 +1178,6 @@
                                     const rotated = chartData.slice(j).concat(chartData.slice(0, j));
                                     ecuChart.data.datasets[0].data = rotated;
                                     ecuChart.update('none');
-                                    //}
                                 }
                             }
                         }
@@ -1440,23 +1189,17 @@
                                 packetByteIndex += 2;
                             }
 							copySettingToInputs();
-							oldEngineSetting = { ...engineSetting };
-                            //                            
+							oldEngineSetting = { ...engineSetting };                         
                             deviceSerialNo = (lastWord >> 8);
                             connectBleButton.textContent = ' Disconnect from ' + deviceSerialNo;
-							//const chartSelectVal = chartSelectInput.value;
 							chartSelectInput.value = 0;
 							trtFeedbackTypeInput.value = 0;
 							simSpeedInput.value = 0;
 							simTorqueInput.value = 0;
 							manTpsSetpInput.value = 0;
 							ignitionSelectInput.value = 0;
-							console.log(`UID0: ${dataView.getUint32(packetByteIndex, true)}`);
 							packetByteIndex += 4;
-							console.log(`UID1: ${dataView.getUint32(packetByteIndex, true)}`);
 							packetByteIndex += 4;
-							console.log(`UID2: ${dataView.getUint32(packetByteIndex, true)}`);
-							//chartSelectInput.value = chartSelectVal;
                         }
                     }
                 }
@@ -1500,48 +1243,42 @@
                 }
             }
             //----------------------------------------------------------------------------------------------
-            startButton.addEventListener('click', () => {
-                if (isWebBLEConnected) {
-					if (isCharting) return;
-					if (ecuChart) {
-						isCharting = true;
-						startButton.style.visibility = "hidden";
-						stopButton.style.visibility = "visible";
-					}
-				}
-            });
+            function updateStartStopButtonUI() {
+                if (isCharting) {
+                    startStopButton.classList.remove('start-btn');
+                    startStopButton.classList.add('stop-btn');
+                    startStopButton.title = 'Stop';
+                    startStopButton.innerHTML = '<svg viewBox="0 0 24 24" fill="white"><path d="M6 6h12v12H6z" /></svg>';
+                } else {
+                    startStopButton.classList.remove('stop-btn');
+                    startStopButton.classList.add('start-btn');
+                    startStopButton.title = 'Start';
+                    startStopButton.innerHTML = '<svg viewBox="0 0 24 24" fill="white"><path d="M8 5v14l11-7z" /></svg>';
+                }
+            }
             //----------------------------------------------------------------------------------------------
-            stopButton.addEventListener('click', () => {
-				if (isWebBLEConnected) {
-					if (!isCharting) return;
-					if (ecuChart) {
-						isCharting = false;
-						stopButton.style.visibility = "hidden";
-						startButton.style.visibility = "visible";
-					}
-				}
+            startStopButton.addEventListener('click', () => {
+                if (!isWebBLEConnected || !ecuChart) return;
+                isCharting = !isCharting;
+                updateStartStopButtonUI();
             });
-            //----------------------------------------------------------------------------------------------
-            //engineToggle.addEventListener('change', () => {
-                // The original logic was commented out, so this listener remains empty but active for future use.
-            //});
             //----------------------------------------------------------------------------------------------
             function applySetting() {
                 if (isWebBLEConnected) {
-                let offset = 0; // start at beginning
+                let offset = 0;
                 for (let i = 0; i < settingKeys.length; i++) {
                     const key = settingKeys[i];
                     const newVal = engineSetting[key];
                     const oldVal = oldEngineSetting[key];
                     if (newVal !== oldVal) {
                         settingChangedFlag = true;
-                        sendBuff[offset++] = i; // index
-                        sendBuff[offset++] = (newVal >> 8); // high byte
-                        sendBuff[offset++] = newVal & 0xFF; // low byte                        
+                        sendBuff[offset++] = i;
+                        sendBuff[offset++] = (newVal >> 8);
+                        sendBuff[offset++] = newVal & 0xFF;                        
                         oldEngineSetting[key] = newVal;
                     }
                 }
-                sendLength = offset; // total bytes to send
+                sendLength = offset; 
                 }
             }
 			//----------------------------------------------------------------------------------------------
@@ -1556,7 +1293,7 @@
 				let a = document.createElement('a');
 				a.href = url;
 				if(filenameInput.value != ''){
-					a.download = filenameInput.value;//'engine_settings.json';
+					a.download = filenameInput.value;
 				}else
 				{
 					a.download = 'engine_setting.json';
@@ -1577,27 +1314,15 @@
 				if (!file) {
 					return;
 				}
-				event.target.value = null; // Reset for next time
+				event.target.value = null;
 
 				let reader = new FileReader();
 				reader.onload = (e) => {
 					try {
 						let content = e.target.result;
 						let loadedSettings = JSON.parse(content);
-
-						// Populate UI (IMPLEMENT THIS PART COMPLETELY)
-						// ... continue for all other fields ...
-
-						// Update your main engineSetting object
-						// This example merges, you might want to replace entirely depending on your needs
 						Object.assign(engineSetting, loadedSettings);
-						// Or if engineSetting should *be* the loaded object:
-						// engineSetting = loadedSettings;
-						//oldEngineSetting = { ...engineSetting };
 						copySettingToInputs();
-
-						//console.log("Settings loaded successfully:", loadedSettings);
-						//alert("Settings loaded successfully!");
 						const fileName = file.name;
 						filenameInput.value = fileName.substring(0, fileName.lastIndexOf('.'));
 
@@ -1605,7 +1330,7 @@
 						console.error("Error loading settings:", error);
 						alert("Error loading settings. Please ensure it's a valid JSON file.");
 					}
-				};
+                };
 				reader.onerror = (e) => {
 					console.error("File reading error:", e);
 					alert("Error reading the file.");
@@ -1636,5 +1361,4 @@
         });
     </script>
 </body>
-
 </html>
