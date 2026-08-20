@@ -954,7 +954,9 @@
 					ecuChart.options.scales.y.max = zoomMaxTable[cmdVal];												
 					ecuChart.options.scales.x.min = 0;	
 					ecuChart.options.scales.x.max = 2379;						
-					startStopButton.click();
+					if (!isWebBLEConnected || !ecuChart) return;
+					isCharting = true;
+					updateStartStopButtonUI();
                 }
             });
 			manTpsSetpInput.addEventListener('change', () => {
