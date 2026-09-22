@@ -1200,8 +1200,11 @@
 							simTorqueInput.value = 0;
 							manTpsSetpInput.value = 0;
 							ignitionSelectInput.value = 0;
+							console.log(`UID0: ${dataView.getUint32(packetByteIndex, true)}`);
 							packetByteIndex += 4;
+							console.log(`UID1: ${dataView.getUint32(packetByteIndex, true)}`);
 							packetByteIndex += 4;
+							console.log(`UID2: ${dataView.getUint32(packetByteIndex, true)}`);
                         }
                     }
                 }
